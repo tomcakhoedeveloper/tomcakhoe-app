@@ -1,0 +1,2048 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Văn phòng AI — Tôm Cá Khoẻ</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper:#f4f1ec; --surface:#fffdf9; --ink:#2c223b; --muted:#63586f; --line:#ded7e5;
+    --lilac:#e6dcff; --peach:#ffded8; --mint:#d9f2e6; --butter:#f9e9b3; --blue:#dce8fb;
+    --hall:#eee7e9; --outline:#716184; --plaster:#faf3ff; --floor-shadow:#b4a5bf;
+    --glass:#e9f8ff; --sky:#a9d9fa; --horizon:#f2f9ff; --sun:#fff5b8;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-5:20px; --space-6:24px; --space-7:28px;
+    --text-small:12px; --text-body:16px; --text-title:22px;
+    --weight-normal:400; --weight-strong:700;
+    --quota-warning:#bb8425; --off-shift-dot:#6f6f75;
+    --active:#216047; --active-bg:#dff4e7; --accent:#7850bf;
+  }
+  body[data-period="afternoon"] { --sky:#f5b2a0; --horizon:#fff0b6; }
+  body[data-period="night"] {
+    color-scheme:dark;
+    --paper:#191624; --surface:#242033; --ink:#fff2ff; --muted:#cabed8; --line:#443953;
+    --lilac:#433458; --peach:#563747; --mint:#274940; --butter:#4f403d; --blue:#293b55;
+    --hall:#362b41; --outline:#af9bc7; --plaster:#615173; --floor-shadow:#100d19;
+    --glass:#43617d; --sky:#292454; --horizon:#4d3670; --sun:#fff0cc;
+    --off-shift-dot:#a4a4ad;
+    --active:#abf3c8; --active-bg:#263f37; --accent:#d6b4ff;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:var(--weight-normal) var(--text-body)/1.45 system-ui,sans-serif; }
+  .shell { max-width:1184px; margin:auto; padding:var(--space-7) var(--space-6) var(--space-6); }
+  .masthead,.floor-heading,.status-bar,.pill,.profile-head { display:flex; align-items:center; }
+  .masthead { justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-5); }
+  .brand { display:flex; align-items:center; gap:var(--space-3); }
+  .brand-icon { flex:none; width:48px; height:48px; border-radius:16px; background:var(--lilac); color:var(--accent); padding:var(--space-2); }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:var(--text-title); line-height:1.15; letter-spacing:-.03em; }
+  .project { margin-top:var(--space-1); color:var(--muted); font-size:var(--text-small); font-weight:var(--weight-strong); }
+  .status-bar { gap:var(--space-2); flex-wrap:wrap; }
+  .pill { gap:var(--space-2); min-height:31px; padding:var(--space-1) var(--space-3); border-radius:999px; border:1px solid var(--line); background:var(--surface); white-space:nowrap; font-size:var(--text-small); font-weight:var(--weight-strong); }
+  .pill i,.profile-status::before { width:8px; height:8px; border-radius:50%; background:currentColor; }
+  #busy-count { color:var(--active); background:var(--active-bg); }
+  #clock { font-variant-numeric:tabular-nums; }
+  .office { border:1px solid var(--line); border-radius:26px; padding:var(--space-2); background:var(--surface); box-shadow:0 10px 28px #39264312; }
+  .floor-heading { justify-content:space-between; gap:var(--space-3); padding:var(--space-2) var(--space-3) var(--space-2); }
+  .floor-heading h2 { font-size:var(--text-body); }
+  #connection { color:var(--muted); font-size:var(--text-small); }
+  .map-viewport { overflow-x:auto; border-radius:16px; }
+  .map-viewport:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .map-frame { position:relative; min-width:880px; aspect-ratio:2; overflow:hidden; }
+  #map-hint { display:none; color:var(--muted); font-size:var(--text-small); padding:var(--space-1) var(--space-2); }
+  .map { position:absolute; inset:0 auto auto 0; transform-origin:top left; transform:scale(var(--map-scale, 1)); width:1120px; height:560px; isolation:isolate; background:var(--hall); }
+  .art { width:100%; height:100%; display:block; }
+  .art text { fill:var(--ink); font-family:system-ui,sans-serif; }
+  .room-tag { font-size:var(--text-body); font-weight:var(--weight-strong); }
+  .desk-label { font-size:var(--text-body); font-weight:var(--weight-strong); text-anchor:middle; }
+  .art .desk-full-name { fill:var(--muted); font-size:var(--text-small); text-anchor:middle; }
+  .wall { fill:none; stroke:var(--outline); stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
+  .cap { stroke:var(--plaster); stroke-width:4; }
+  .threshold { fill:var(--plaster); stroke:var(--outline); stroke-width:1; }
+  /* Ẩn hình cửa phụ ở cuối hành lang, lối đi khi tan ca vẫn đi qua mép bản đồ. */
+  .art > path:has(+ .threshold[x="1099"]),
+  .art > .threshold[x="1099"],
+  .art > .threshold[x="1099"] + path { display:none; }
+  .glass { fill:var(--glass); fill-opacity:.65; stroke:var(--outline); stroke-width:3; }
+  .stars,.moon { display:none; }
+  [data-period="night"] .stars,[data-period="night"] .moon { display:inline; }
+  [data-period="night"] .sun { display:none; }
+  [data-period="afternoon"] .sun { transform:translateY(11px); }
+  [data-period="night"] .art .neon { fill:#ffe2f6; filter:drop-shadow(0 0 4px #ff63c6); }
+  [data-period="night"] .led { stroke:#f0b6ff; filter:drop-shadow(0 0 5px #e269ff); }
+  [data-period="night"] .furniture { filter:brightness(.82) saturate(.85); }
+  .screen { fill:#3d3858; }
+  .screen-lines { fill:none; stroke:#8c83a6; stroke-width:2; stroke-linecap:round; }
+  .station[data-off-shift] .screen { fill:#252432; }
+  .station[data-off-shift] .screen-lines { visibility:hidden; }
+  .station[data-off-shift] .chair { transform:translateY(12px); }
+  .station[data-off-shift] .desk-model { visibility:hidden; }
+  .station[data-typing] .screen { fill:#234d49; filter:drop-shadow(0 0 5px #68efb694); }
+  .station[data-typing] .screen-lines { stroke:#9ff9c4; animation:screen-pulse 1.6s ease-in-out infinite alternate; }
+  .station:not([data-busy]) .furniture,.actor:not([data-busy]) .sprite { opacity:.72; }
+  .desk-lamp-bulb { fill:var(--lamp-color,#81738b); filter:var(--lamp-glow,none); }
+  .station[data-busy] { --lamp-color:#fff0ab; --lamp-glow:drop-shadow(0 0 5px #ffc546); }
+  .desk-progress rect { fill:var(--active-bg); }
+  .desk-progress path { stroke:var(--active); stroke-width:2; stroke-linecap:round; animation:desk-progress 1.8s ease-in-out infinite alternate; }
+  .art .desk-model { fill:var(--muted); font-size:var(--text-small); font-weight:var(--weight-strong); text-anchor:middle; }
+  #station-claude .desk-model,.desk-progress:not([display="none"]) + .desk-model { display:none; }
+  @keyframes desk-progress { to { transform:translateX(46px); } }
+  .device-lab { position:absolute; top:157px; left:731px; width:147px; padding:var(--space-1) var(--space-2); background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:var(--text-small); }
+  .device-lab h3 { font:inherit; font-weight:var(--weight-strong); }
+  .device-status:not([hidden]) { display:flex; align-items:center; gap:var(--space-1); margin-top:var(--space-1); color:var(--active); font-weight:var(--weight-strong); }
+  .device-status svg { width:14px; height:18px; flex:none; }
+  .kanban { position:absolute; left:731px; top:79px; width:147px; border:2px solid var(--outline); border-radius:10px; padding:var(--space-2); background:var(--surface); box-shadow:0 4px var(--floor-shadow); }
+  .kanban h3 { font-size:var(--text-small); margin-bottom:var(--space-1); }
+  #task { font-size:var(--text-small); line-height:1.23; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  .actor { position:absolute; top:0; left:0; width:0; height:0; pointer-events:none; }
+  .sprite { display:block; position:absolute; width:60px; height:67px; left:-30px; bottom:-3px; overflow:visible; }
+  .character { transform-origin:30px 59px; }
+  .actor[data-pose="walking"] .character { animation:step .23s ease-in-out infinite alternate; }
+  .actor[data-pose="walking"] .shoe { animation:stride .23s ease-in-out infinite alternate; }
+  .actor[data-pose="walking"] .shoe.right { animation-direction:alternate-reverse; }
+  .actor[data-pose="work"] .shoe { transform:translateY(-4px); }
+  .actor[data-pose="work"] .character { transform:translateY(5px); }
+  .actor[data-pose="work"] .typing-hands { display:inline; }
+  .typing-hands circle { animation:type .2s ease-in-out infinite alternate; }
+  .typing-hands circle + circle { animation-direction:alternate-reverse; }
+  @keyframes type { to { transform:translateY(3px); } }
+  .actor[data-pose="phone"] .character { transform:translate(0,4px) rotate(-23deg); }
+  .prop { display:none; }
+  .actor[data-pose="coffee"] .coffee,.actor[data-pose="water"] .water,
+  .actor[data-pose="phone"] .phone,.actor[data-pose="game"] .game { display:inline; }
+  .actor[data-pose="coffee"] .steam,.actor[data-pose="water"] .drops { animation:drift 1.1s ease-out infinite; }
+  .speech-layer { position:absolute; inset:0; z-index:600; pointer-events:none; }
+  .speech { position:absolute; width:max-content; max-width:172px; padding:var(--space-1) var(--space-2); background:var(--surface); border:1px solid var(--line); border-radius:11px; box-shadow:0 3px 0 #38264c21; font-size:var(--text-small); font-weight:var(--weight-strong); line-height:1.27; overflow-wrap:anywhere; }
+  .speech::after { content:""; position:absolute; width:7px; height:7px; background:inherit; border:solid var(--line); border-width:0 1px 1px 0; transform:rotate(45deg); bottom:-5px; left:calc(var(--tail-x) - 4px); }
+  .speech span { display:block; max-height:184px; overflow:auto; overscroll-behavior:contain; }
+  .speech[data-scroll] span { pointer-events:auto; }
+  .speech[data-pose="coffee"] { max-width:160px; }
+  .speech[data-pose="work"] { border-color:var(--active); }
+  .speech[data-pose="work"] span { max-height:46px; }
+  .speech time { display:block; color:var(--active); font-size:var(--text-small); margin-top:2px; }
+  .speech time[hidden] { display:none; }
+  .speech[data-pose="handoff"] { background:var(--butter); max-width:220px; }
+  .people { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-2); margin-top:var(--space-3); }
+  .profile { border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:var(--space-2) var(--space-3); min-width:0; }
+  .claude { --identity:#e99a87; --shirt:#ab5e68; --hair:#724039; --skin:#f5ba97; }
+  .codex { --identity:#b79ae8; --shirt:#6b56ac; --hair:#3c2f58; --skin:#d99b75; }
+  .agy2 { --identity:#e9bb64; --shirt:#bc813e; --hair:#593451; --skin:#bc805e; }
+  .profile-head { gap:var(--space-2); }
+  .profile-avatar { flex:none; width:32px; height:32px; padding:var(--space-1); border-radius:50%; background:var(--identity); }
+  .profile-name { min-width:0; flex:1; }
+  .profile h3 { font-size:var(--text-body); letter-spacing:-.015em; }
+  .profile-status { display:inline-flex; align-items:center; gap:var(--space-1); color:var(--muted); font-size:var(--text-small); font-weight:var(--weight-strong); }
+  .profile-status::before { content:""; width:8px; height:8px; flex:none; }
+  .profile[data-busy] .profile-status { color:var(--active); }
+  .role { color:var(--muted); font-size:var(--text-small); overflow-wrap:anywhere; }
+  .say { margin:var(--space-1) 0; overflow-wrap:anywhere; }
+  .mini-quota { width:100%; height:4px; display:block; }
+  .profile[data-busy] { border-color:var(--active); }
+  .recent-activity { margin-top:var(--space-3); padding:var(--space-3); border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .recent-activity h2 { font-size:var(--text-body); }
+  .recent-activity ol { margin:var(--space-1) 0 0; padding:0; list-style:none; font-size:var(--text-small); }
+  .recent-activity li { display:grid; grid-template-columns:5.5rem 1fr; gap:var(--space-2); padding:var(--space-1) 0; overflow-wrap:anywhere; }
+  .recent-activity li + li { border-top:1px solid var(--line); }
+  .recent-activity time { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .work-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-1); margin-top:var(--space-4); padding:var(--space-1); border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .work-tabs button { min-height:44px; padding:var(--space-1) var(--space-2); border:0; border-radius:8px; background:transparent; color:var(--muted); font:inherit; font-weight:var(--weight-strong); cursor:pointer; }
+  .work-tabs button[aria-selected="true"] { color:var(--ink); background:var(--lilac); }
+  .work-tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .work-panel { margin-top:var(--space-2); padding:var(--space-4); background:var(--surface); border:1px solid var(--line); border-radius:16px; }
+  .work-panel h2,.work-dialog h2 { font-size:var(--text-title); letter-spacing:-.02em; }
+  .proposal-list { display:grid; gap:var(--space-2); margin:var(--space-3) 0 0; padding:0; list-style:none; }
+  .proposal-card { min-width:0; padding:var(--space-3); border:1px solid var(--line); border-radius:11px; overflow-wrap:anywhere; }
+  .proposal-card h3 { font-size:var(--text-body); }
+  .proposal-card p { margin-top:var(--space-1); }
+  .work-meta,.panel-message { color:var(--muted); font-size:var(--text-small); }
+  .panel-message { margin-top:var(--space-2); }
+  .work-panel ul:empty { display:none; }
+  .work-row,.dialog-head,.work-actions { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+  .work-row { align-items:flex-start; }
+  .work-status { flex:none; border-radius:999px; padding:var(--space-1) var(--space-2); background:var(--lilac); font-size:var(--text-small); font-weight:var(--weight-strong); }
+  .work-status[data-status="đã duyệt"],.work-status[data-status="xong"] { color:var(--active); background:var(--active-bg); }
+  .work-status[data-status="chờ duyệt"] { background:var(--butter); }
+  .proposal-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .proposal-card { position:relative; display:flex; flex-direction:column; }
+  .proposal-card:focus-within { border-color:var(--accent); }
+  .proposal-open { padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:start; cursor:pointer; }
+  .proposal-open::after { content:""; position:absolute; inset:0; border-radius:11px; }
+  .proposal-open:hover { text-decoration:underline; }
+  .proposal-card .work-actions { position:relative; justify-content:flex-start; align-self:flex-start; margin-top:auto; padding-top:var(--space-2); }
+  .work-button { min-height:44px; padding:var(--space-2) var(--space-4); border:1px solid var(--outline); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-weight:var(--weight-strong); cursor:pointer; }
+  .work-button:disabled { opacity:.6; cursor:wait; }
+  .work-button.primary { background:var(--active-bg); color:var(--active); border-color:var(--active); }
+  .work-button:focus-visible,.profile-handoff:focus-visible,.proposal-open:focus-visible,.work-dialog :is(input,textarea,select):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .work-dialog { width:min(560px,calc(100% - 24px)); max-height:90vh; max-height:90dvh; padding:var(--space-4); color:var(--ink); background:var(--surface); border:1px solid var(--outline); border-radius:18px; box-shadow:0 14px 56px #1c122552; }
+  .work-dialog::backdrop { background:#21163091; }
+  .job-form { display:grid; gap:var(--space-3); margin-top:var(--space-3); }
+  .job-form label { display:grid; gap:var(--space-1); font-weight:var(--weight-strong); min-width:0; }
+  .job-form :is(input,textarea,select) { width:100%; min-height:44px; padding:var(--space-2) var(--space-2); border:1px solid var(--outline); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-size:var(--text-body); }
+  .job-form textarea { resize:vertical; }
+  .job-form .work-button { justify-self:end; }
+  .form-error { color:var(--ink); border-inline-start:3px solid #bb5467; padding-inline-start:var(--space-2); }
+  .form-error:empty { display:none; }
+  .proposal-detail { width:min(760px,calc(100% - 24px)); }
+  .proposal-detail pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; margin:var(--space-3) 0 0; }
+  .inbox-table { width:100%; margin-top:var(--space-2); border-collapse:collapse; table-layout:fixed; }
+  .inbox-table :is(th,td) { padding:var(--space-2) var(--space-2); text-align:start; vertical-align:top; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .inbox-table th { color:var(--muted); font-size:var(--text-small); }
+  .inbox-table th:first-child { width:54%; }
+  .inbox-table td:first-child { padding-inline-start:var(--space-2); border-inline-start:3px solid var(--line); }
+  .inbox-table [data-urgent] td:first-child { border-inline-start-color:#bb5467; }
+  .inbox-table td p { white-space:pre-wrap; }
+  #processed-proposals { margin-top:var(--space-3); }
+  #processed-proposals summary { width:fit-content; padding:var(--space-2) 0; font-weight:var(--weight-strong); cursor:pointer; }
+  .library-link { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+  .pantry-menu,.shelf-button { position:absolute; z-index:580; }
+  .pantry-menu { top:327px; left:192px; width:107px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--space-2); padding:var(--space-1) var(--space-2); border:2px solid #89775d; border-radius:7px; background:#332d2a; color:#fff3d6; box-shadow:0 3px var(--floor-shadow); }
+  .pantry-menu h3 { grid-column:1/-1; text-align:center; font:var(--weight-strong) var(--text-small)/1.3 system-ui,sans-serif; }
+  .pantry-menu button { padding:2px 0; border:0; border-top:1px dashed #fff3d666; background:none; color:inherit; font:var(--weight-strong) var(--text-small)/1.3 system-ui,sans-serif; text-align:start; cursor:pointer; }
+  .pantry-menu button:hover { color:#fff; text-decoration:underline; }
+  .shelf-button { top:425px; left:777px; width:77px; min-height:32px; padding:var(--space-1); background:var(--blue); }
+  .shelf-book { opacity:0; }
+  .shelf-book[data-shelved] { opacity:1; animation:shelve .48s ease-out both; }
+  .actor[data-pose="shelve"] .book,.actor[data-pose="read"] .book { display:inline; }
+  .actor[data-pose="read"] .character { transform:translateY(5px); }
+  .actor[data-shift="leaving"] .backpack,.actor[data-pose="wave"] .wave-hand { display:inline; }
+  .wave-hand { transform-origin:46px 39px; animation:wave .32s ease-in-out infinite alternate; }
+  @keyframes wave { to { transform:rotate(22deg); } }
+  .desk-notice { position:absolute; top:84px; transform:translateX(-50%); width:92px; z-index:75; }
+  .desk-notice,.shift-label { padding:var(--space-1) var(--space-2); border-radius:8px; color:var(--ink); background:var(--surface); border:1px solid var(--line); text-align:center; font-size:var(--text-small); font-weight:var(--weight-strong); }
+  .desk-notice[data-warning] { background:var(--butter); border-color:var(--quota-warning); }
+  .shift-paper { position:absolute; top:168px; z-index:180; min-height:24px; border:1px solid #9e7c3e; border-radius:4px; padding:var(--space-1); background:#fff2cf; color:#4e3820; box-shadow:2px 3px #d6bd8e; font:var(--weight-strong) var(--text-small)/1.25 system-ui,sans-serif; cursor:pointer; }
+  .profile[data-off-shift] .profile-status::before { background:var(--off-shift-dot); }
+  .profile .shift-label { color:var(--muted); padding:0; text-align:start; border:0; font-weight:var(--weight-normal); overflow-wrap:anywhere; }
+  .profile[data-warning] .shift-label { color:var(--ink); background:var(--butter); }
+  .profile-handoff { width:100%; min-height:44px; margin-top:var(--space-1); border:0; border-radius:4px; background:var(--butter); color:var(--ink); font:inherit; font-size:var(--text-small); cursor:pointer; }
+  @keyframes shelve { from { transform:translate(16px, -14px); opacity:0; } }
+  .office :is(button,a):focus-visible,.work-panel :is(summary,button,input,select):focus-visible,.report-reader a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .pantry-tabs { display:flex; flex-wrap:wrap; gap:var(--space-1); margin:var(--space-4) 0; }
+  .pantry-tabs small { display:block; font-size:var(--text-small); font-weight:var(--weight-normal); }
+  .pantry-tabs button[aria-pressed="true"] { color:var(--active); background:var(--active-bg); border-color:var(--active); }
+  #quota-panel { display:grid; gap:var(--space-3); margin-top:var(--space-2); }
+  .quota-window { display:grid; gap:var(--space-1); }
+  progress { appearance:none; display:block; width:100%; height:8px; border:0; border-radius:10px; background:var(--line); color:var(--quota-color); }
+  .mini-quota { height:4px; }
+  progress::-webkit-progress-bar { background:var(--line); border-radius:10px; }
+  progress::-webkit-progress-value { background:var(--quota-color); border-radius:10px; }
+  progress::-moz-progress-bar { background:var(--quota-color); border-radius:10px; }
+  #model-form { padding-top:var(--space-4); margin-top:var(--space-4); border-top:1px solid var(--line); }
+  #model-form[hidden] { display:none; }
+  #model-form .work-actions { flex-wrap:wrap; }
+  .report-filters { grid-template-columns:2fr 1fr 1fr; align-items:end; }
+  .report-row { width:100%; text-align:start; overflow-wrap:anywhere; }
+  .report-row small { display:block; color:var(--muted); font-weight:var(--weight-normal); }
+  .report-row[data-pinned] { border-color:var(--accent); background:var(--lilac); }
+  .report-new { display:inline-flex; align-items:center; gap:var(--space-1); margin-inline-start:var(--space-2); font-size:var(--text-small); color:var(--active); }
+  .report-new::before { content:""; width:7px; height:7px; border-radius:100%; background:currentColor; }
+  .report-reader { width:min(900px,calc(100% - 24px)); padding:0; }
+  .report-reader .dialog-head { position:sticky; top:0; padding:var(--space-3) var(--space-4); border-bottom:1px solid var(--line); background:var(--surface); z-index:1; }
+  .report-reader .dialog-head h2 { overflow-wrap:anywhere; }
+  .report-reader > :is(.panel-message,.report-content) { margin-inline:var(--space-4); }
+  .report-content { padding:var(--space-1) 0 var(--space-7); overflow-wrap:anywhere; line-height:1.65; }
+  .report-content > * { margin:var(--space-3) 0 0; }
+  .report-content :is(h1,h2,h3,h4,h5,h6) { letter-spacing:normal; line-height:1.25; }
+  .report-content :is(ol,ul) { padding-inline-start:1.6em; }
+  .report-content pre,.report-content .table-scroll { overflow-x:auto; }
+  .report-content pre { padding:var(--space-3); border-radius:8px; background:var(--paper); }
+  .report-content table { border-collapse:collapse; min-width:100%; }
+  .report-content :is(th,td) { padding:var(--space-2) var(--space-2); border:1px solid var(--line); text-align:start; }
+  .report-content th { background:var(--paper); }
+  .report-content a { color:var(--accent); text-decoration:underline; }
+  .toast { position:fixed; z-index:6; right:max(16px,env(safe-area-inset-right)); bottom:calc(70px + env(safe-area-inset-bottom)); max-width:calc(100% - 32px); padding:var(--space-2) var(--space-3); background:var(--surface); border:1px solid var(--active); border-radius:10px; color:var(--active); font-weight:var(--weight-strong); box-shadow:0 4px 16px #39264330; }
+  .toast:empty { display:none; }
+  footer { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); margin:var(--space-3) var(--space-1) 0; color:var(--muted); font-size:var(--text-small); }
+  .shell { padding-bottom:72px; }
+  @keyframes screen-pulse { from { opacity:.55; } to { opacity:1; } }
+  @keyframes step { to { transform:translateY(-3px) rotate(-2deg); } }
+  @keyframes stride { to { transform:translateY(-5px); } }
+  @keyframes drift { to { opacity:0; transform:translateY(-6px); } }
+  [data-paused] *,[data-paused] *::before,[data-paused] *::after { animation-play-state:paused !important; }
+  @media (max-width:930px) { #map-hint { display:block; } }
+  @media (max-width:700px) {
+    .shell { padding:var(--space-4) var(--space-2) calc(72px + env(safe-area-inset-bottom)); }
+    .masthead { align-items:flex-start; flex-direction:column; gap:var(--space-3); margin-bottom:var(--space-3); }
+    .office { padding:var(--space-1); border-radius:20px; }
+    .floor-heading { padding-inline:var(--space-2); }
+    .map-frame { min-width:1120px; }
+    .people { grid-template-columns:1fr; }
+    .profile-avatar { width:24px; height:24px; }
+    .profile-status { gap:var(--space-1); }
+    .work-tabs { position:fixed; z-index:5; inset:auto 0 0; margin:0; border-radius:0; padding:var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom)); }
+    .work-tabs button { font-size:var(--text-small); }
+    .toast { bottom:calc(60px + env(safe-area-inset-bottom)); }
+    .proposal-list { grid-template-columns:1fr; }
+    .work-panel { padding:var(--space-3); }
+    .floor-heading { flex-wrap:wrap; justify-content:space-between; gap:var(--space-1); }
+    .report-filters { grid-template-columns:1fr 1fr; }
+    .report-filters label:first-child { grid-column:1/-1; }
+    .report-reader { position:fixed; inset:0; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border:0; border-radius:0; }
+    .report-reader .dialog-head { padding-top:max(var(--space-3),env(safe-area-inset-top)); }
+    .inbox-table th:first-child { width:46%; }
+    #job-dialog { position:fixed; inset:auto 0 0; margin:0; width:100%; max-width:none; border-radius:20px 20px 0 0; padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+    #job-dialog[open] { animation:sheet-up .22s ease-out; }
+    .job-form .work-button { width:100%; }
+  }
+  @keyframes sheet-up { from { transform:translateY(100%); } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M4 13 16 5l12 8v14H4zM16 13v14M4 18h24M10 23h2m8 0h2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><h1>Văn phòng AI</h1><p class="project">Dự án Tôm Cá Khoẻ</p></div>
+    </div>
+    <div class="status-bar" aria-label="Trạng thái văn phòng">
+      <span class="pill" id="period">Ca ngày</span>
+      <span class="pill" id="busy-count"><i aria-hidden="true"></i><span>Đang tải trạng thái</span></span>
+      <time class="pill" id="clock"></time>
+    </div>
+  </header>
+  <main>
+    <section class="office" aria-labelledby="floor-title">
+      <div class="floor-heading">
+        <h2 id="floor-title">Mặt bằng văn phòng</h2>
+        <span id="connection" role="status"></span>
+      </div>
+      <p id="map-hint">Cuộn ngang để xem toàn bộ mặt bằng.</p>
+      <div class="map-viewport" role="region" aria-labelledby="floor-title" tabindex="0">
+        <div class="map-frame">
+        <div class="map">
+          <svg class="art" viewBox="0 0 1120 560" role="img" aria-labelledby="map-title">
+            <title id="map-title">Phòng làm việc, phòng điều phối, pantry, góc chill và phòng họp kính nối với nhau qua hành lang</title>
+            <defs>
+              <path id="room-walls" d="M412 237H32q-16 0-16-16V33q0-16 16-16h636q16 0 16 16v188q0 16-16 16H466 M924 237H721q-16 0-16-16V33q0-16 16-16h367q16 0 16 16v188q0 16-16 16H978 M155 315H32q-16 0-16 16v195q0 16 16 16h261q16 0 16-16V331q0-16-16-16h-84 M479 315H346q-16 0-16 16v195q0 16 16 16h374q16 0 16-16V331q0-16-16-16H533 M926 315H773q-16 0-16 16v195q0 16 16 16h315q16 0 16-16V331q0-16-16-16H980"/>
+              <pattern id="boards" width="48" height="24" patternUnits="userSpaceOnUse">
+                <path d="M0 24h48M12 0v12m24 0v12M0 12h48" fill="none" stroke="#745e88" stroke-opacity=".15"/>
+              </pattern>
+              <pattern id="tiles" width="21" height="21" patternUnits="userSpaceOnUse">
+                <path d="M0 21V0h21" fill="none" stroke="#526f70" stroke-opacity=".23"/>
+              </pattern>
+              <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
+                <stop stop-color="var(--sky)"/><stop offset="1" stop-color="var(--horizon)"/>
+              </linearGradient>
+              <g id="chair">
+                <ellipse cy="11" rx="22" ry="12" fill="#38264c" opacity=".13"/>
+                <rect x="-20" y="-18" width="40" height="34" rx="13" fill="currentColor" stroke="#514264" stroke-width="2"/>
+                <path d="M-14-12q14-6 28 0" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <g id="desk-art">
+                <rect x="-46" y="1" width="92" height="29" rx="8" fill="#a6889c"/>
+                <rect x="-46" y="-4" width="92" height="27" rx="8" fill="#fff0df" stroke="#96778e" stroke-width="2"/>
+                <rect x="-44" y="21" width="8" height="10" rx="2" fill="#96778e"/>
+                <rect x="36" y="21" width="8" height="10" rx="2" fill="#96778e"/>
+                <rect x="-23" y="-16" width="46" height="29" rx="5" fill="#39304a"/>
+                <path d="M-8 15H8" stroke="#59486d" stroke-width="3" stroke-linecap="round"/>
+                <rect x="30" y="1" width="10" height="11" rx="3" fill="#d993aa"/>
+                <path d="M40 3q8 0 0 6" fill="none" stroke="#d993aa" stroke-width="2"/>
+                <rect x="-38" y="3" width="9" height="12" rx="2" fill="#b9a3e3"/>
+              </g>
+              <g id="desk-lamp">
+                <path d="M-35 16h10m-5 0V3l5-5" fill="none" stroke="#716184" stroke-width="2" stroke-linecap="round"/>
+                <path class="desk-lamp-bulb" d="M-25-7q4 0 5 6h-10q1-6 5-6z"/>
+              </g>
+              <g id="plant">
+                <ellipse cy="10" rx="16" ry="7" fill="#372955" opacity=".18"/>
+                <path d="M-11-2h22l-3 15H-8z" fill="#c3828f"/>
+                <ellipse cy="-2" rx="11" ry="4" fill="#806076"/>
+                <path d="M0-1q-21-2-17-16Q-4-19 0-6q-9-19 4-27 10 12-1 28 14-20 23-8Q20 1 0-1z" fill="#4d996e"/>
+                <path d="M0-2q0-14 5-23m-5 23 17-9m-17 9-11-10" fill="none" stroke="#b8e4a4" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+              <g id="avatar-base">
+                <rect x="11" y="32" width="38" height="25" rx="10" fill="var(--shirt)" stroke="#39304b" stroke-width="1.6"/>
+                <circle cx="12" cy="48" r="4.5" fill="var(--skin)"/><circle cx="48" cy="48" r="4.5" fill="var(--skin)"/>
+                <rect x="13" y="6" width="34" height="32" rx="15" fill="var(--skin)" stroke="#39304b" stroke-width="1.6"/>
+                <path d="M14 20q-4-17 15-17 17-1 18 15-10 0-16-8-7 9-17 10z" fill="var(--hair)"/>
+                <circle cx="24" cy="23" r="1.65" fill="#30243e"/><circle cx="36" cy="23" r="1.65" fill="#30243e"/>
+                <path d="M27 29q3 3 6 0" stroke="#57344a" fill="none" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M19 28h2m18 0h2" stroke="#e89299" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g id="look-codex">
+                <path d="M12 16Q9 2 24 0q20-4 24 16z" fill="#8666c6" stroke="#3a2d55" stroke-width="1.6"/>
+                <path d="M21 11v-6m8 6V3m8 8-2-6" stroke="#ccaef4" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="11" y="13" width="38" height="6" rx="3" fill="#bb96ee"/>
+                <path d="M12 24v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#39304b" stroke-width="2.6"/>
+                <rect x="8" y="20" width="8" height="12" rx="4" fill="#39304b"/><rect x="44" y="20" width="8" height="12" rx="4" fill="#39304b"/>
+              </g>
+              <g id="look-agy2">
+                <circle cx="41" cy="5" r="8" fill="#593451"/><path d="m36 8 9 2" stroke="#edb4d4" stroke-width="2.3"/>
+                <rect x="30" y="51" width="20" height="6" rx="2" fill="#775a9d"/><rect x="33" y="46" width="21" height="6" rx="2" fill="#f3d47f"/>
+                <rect x="30" y="41" width="20" height="5" rx="2" fill="#7ccbb6"/>
+              </g>
+              <g id="look-claude">
+                <path d="m20 35 10 13 10-13-3 18H23z" fill="#fee6d9"/>
+                <path d="m20 35-5 8 8 3-4 4 11 5-8-15m18-5 5 8-8 3 4 4-11 5 8-15" fill="#e7a19b"/>
+                <path d="M41 44h10v7q-5 5-10 0z" fill="#fff0cf" stroke="#7d544e" stroke-width="1.2"/>
+                <path d="M51 45q7-1 4 4l-4 1" fill="none" stroke="#fff0cf" stroke-width="1.8"/>
+              </g>
+            </defs>
+
+            <!-- Các lối hở trên vách trùng với các nút cửa trong đồ thị di chuyển. -->
+            <rect x="16" y="17" width="668" height="220" rx="16" fill="var(--lilac)"/>
+            <rect x="705" y="17" width="399" height="220" rx="16" fill="var(--peach)"/>
+            <rect x="16" y="315" width="293" height="227" rx="16" fill="var(--mint)"/>
+            <rect x="330" y="315" width="406" height="227" rx="16" fill="var(--butter)"/>
+            <rect x="757" y="315" width="347" height="227" rx="16" fill="var(--blue)"/>
+            <path d="M20 63h660v171H20zM709 63h391v171H709zM334 355h398v183H334z" fill="url(#boards)"/>
+            <path d="M20 354h285v184H20zM761 354h339v184H761z" fill="url(#tiles)"/>
+            <path d="M54 273h1012" stroke="var(--outline)" stroke-opacity=".38" stroke-width="2" stroke-dasharray="5 10"/>
+            <use class="wall" href="#room-walls"/>
+            <use class="wall cap" href="#room-walls"/>
+            <path class="glass" d="M774 312h147v6H774zM985 312h103v6H985zM754 338h6v177h-6z"/>
+            <path d="m803 314 13-1m47 3 29-3m123 3 28-3M757 375v27m0 57v27" stroke="#fff" stroke-width="2"/>
+            <path d="M1108 250v18m0 28v18h-20" fill="none" stroke="var(--outline)" stroke-width="8" stroke-linecap="round"/>
+            <rect class="threshold" x="1099" y="270" width="18" height="24" rx="3"/>
+            <path d="M1102 270h-22m0 0q0 19 21 21" fill="none" stroke="var(--outline)" stroke-width="2"/>
+            <rect class="threshold" x="417" y="231" width="44" height="12" rx="3"/>
+            <rect class="threshold" x="929" y="231" width="44" height="12" rx="3"/>
+            <rect class="threshold" x="160" y="309" width="44" height="12" rx="3"/>
+            <rect class="threshold" x="484" y="309" width="44" height="12" rx="3"/>
+            <rect class="threshold" x="931" y="309" width="44" height="12" rx="3"/>
+            <path d="M414 235v-25m510 25v-25m-769 107v24m324-24v24m447-24v24" stroke="var(--outline)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M416 210q25 0 25 22m485-22q25 0 25 22m-794 109q25 0 25-22m299 22q25 0 25-22m422 22q25 0 25-22" stroke="var(--outline)" stroke-opacity=".42" stroke-dasharray="2 3" fill="none"/>
+
+            <g class="room-tag">
+              <rect x="33" y="25" width="151" height="29" rx="11" fill="var(--surface)"/><text x="45" y="45">Phòng làm việc</text>
+              <rect x="722" y="30" width="158" height="29" rx="11" fill="var(--surface)"/><text x="734" y="50">Phòng điều phối</text>
+              <rect x="33" y="327" width="139" height="29" rx="11" fill="var(--surface)"/><text x="45" y="347">Pantry · cà phê</text>
+              <rect x="347" y="327" width="93" height="29" rx="11" fill="var(--surface)"/><text x="359" y="347">Góc chill</text>
+              <rect x="774" y="327" width="144" height="29" rx="11" fill="var(--surface)"/><text x="786" y="347">Phòng họp kính</text>
+            </g>
+
+            <g transform="translate(270 30)">
+              <rect x="0" y="3" width="220" height="38" rx="9" fill="var(--floor-shadow)"/>
+              <rect width="220" height="38" rx="9" fill="url(#sky)" stroke="var(--plaster)" stroke-width="4"/>
+              <circle class="sun" cx="168" cy="13" r="7" fill="var(--sun)"/>
+              <path class="moon" d="M168 5a8 8 0 1 0 8 10 7 7 0 0 1-8-10" fill="var(--sun)"/>
+              <path class="stars" d="M29 12h1m24 10h1m22-14h1m51 10h1m68 5h1m10-15h1" stroke="#fff4cf" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M4 26h18v-5h12v7h15v-8h19v12h18v-8h11v-5h11v13h25v-9h14v8h13v-4h15v-6h15v8h13v-7h13v13H4z" fill="#6e78a3" opacity=".54"/>
+              <path d="M110 2v34M2 33h216" stroke="var(--plaster)" stroke-width="3"/>
+            </g>
+            <g transform="translate(1073 53)">
+              <circle cy="2" r="23" fill="var(--floor-shadow)"/><circle r="22" fill="var(--surface)" stroke="var(--outline)" stroke-width="2"/>
+              <path d="M0-17v3m17 14h-3M0 17v-3m-17-14h3" stroke="var(--outline)" stroke-width="2" stroke-linecap="round"/>
+              <path id="hour-hand" d="M0 1V-9" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+              <path id="minute-hand" d="M0 1V-14" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><circle r="2" fill="var(--ink)"/>
+            </g>
+            <g class="furniture">
+              <use href="#plant" x="54" y="207"/>
+            </g>
+            <g class="station" id="station-codex" transform="translate(170 169)">
+              <use class="chair" href="#chair" y="-29" color="#a992da"/>
+              <use class="furniture" href="#desk-art"/><use href="#desk-lamp"/><rect class="screen" x="-19" y="-12" width="38" height="20" rx="3"/>
+              <path class="screen-lines" d="M-13-6h21m-17 5H9m-22 5h26"/><text class="desk-label" y="34"></text><text class="desk-full-name" y="50"></text>
+            </g>
+            <g class="station" id="station-agy2" transform="translate(573 169)">
+              <use class="chair" href="#chair" y="-29" color="#e2ba70"/>
+              <use class="furniture" href="#desk-art"/><use href="#desk-lamp"/><rect class="screen" x="-19" y="-12" width="38" height="20" rx="3"/>
+              <path class="screen-lines" d="M-13-7h24m-24 5H8m-21 6h19"/><text class="desk-label" y="34"></text><text class="desk-full-name" y="50"></text>
+            </g>
+            <g class="station" id="station-claude" transform="translate(975 169)">
+              <use class="chair" href="#chair" y="-29" color="#e3a2ac"/>
+              <use class="furniture" href="#desk-art"/><use href="#desk-lamp"/><rect class="screen" x="-19" y="-12" width="38" height="20" rx="3"/>
+              <path class="screen-lines" d="M-13-7h10m6 0h10m-26 5h10m6 0h10"/><text class="desk-label" y="34"></text><text class="desk-full-name" y="50"></text>
+            </g>
+
+            <!-- Pantry -->
+            <g class="furniture">
+              <rect x="40" y="422" width="66" height="94" rx="12" fill="#799888" opacity=".5"/>
+              <rect x="38" y="414" width="66" height="94" rx="12" fill="#b7dfce" stroke="#587b73" stroke-width="2"/>
+              <path d="M39 448h64m-10-22v13m0 19v14" stroke="#587b73" stroke-width="3" stroke-linecap="round"/>
+              <rect x="185" y="464" width="95" height="48" rx="9" fill="#8f8d79"/>
+              <rect x="185" y="445" width="95" height="43" rx="9" fill="#fff0d8" stroke="#8f8d79" stroke-width="2"/>
+              <rect x="197" y="415" width="50" height="56" rx="8" fill="#77618d" stroke="#5a4b72" stroke-width="2"/>
+              <rect x="203" y="431" width="28" height="29" rx="5" fill="#413950"/>
+              <circle cx="239" cy="430" r="3" fill="#b7f6bc"/><circle cx="239" cy="440" r="3" fill="#f2c38d"/>
+              <path d="M209 447h12v7q-6 6-12 0z" fill="#ffe9b7"/><path d="M221 448q8 0 0 5" fill="none" stroke="#ffe9b7" stroke-width="2"/>
+              <ellipse cx="264" cy="470" rx="10" ry="5" fill="#ddb2c3"/><ellipse cx="264" cy="467" rx="10" ry="4" fill="#f9cbd7"/>
+            </g>
+
+            <!-- Góc chill -->
+            <g class="furniture">
+              <rect x="357" y="388" width="116" height="63" rx="16" fill="#a677a7"/>
+              <rect x="357" y="382" width="116" height="61" rx="16" fill="#d9a9d7" stroke="#a677a7" stroke-width="2"/>
+              <rect x="367" y="392" width="96" height="14" rx="6" fill="#ab7fb0"/>
+              <rect x="371" y="409" width="86" height="23" rx="7" fill="#edc4e8"/>
+              <path d="M414 410v20" stroke="#c28dbb" stroke-width="2"/>
+              <rect x="374" y="407" width="17" height="17" rx="4" transform="rotate(-12 382 415)" fill="#ffdcaa"/>
+              <rect x="436" y="407" width="17" height="17" rx="4" transform="rotate(12 445 415)" fill="#ceedce"/>
+              <ellipse cx="410" cy="481" rx="27" ry="24" fill="#b87d95" opacity=".7"/>
+              <path d="M385 480q0-24 17-30 19-8 30 12 14 26-12 36-26 8-35-18z" fill="#f4b1bd" stroke="#ae788e" stroke-width="2"/>
+              <path d="M394 480q10 14 28 5" fill="none" stroke="#d28ca0" stroke-width="2"/>
+              <rect x="631" y="436" width="74" height="77" rx="12" fill="#9b7db9"/>
+              <rect x="631" y="428" width="74" height="75" rx="12" fill="#c5aaea" stroke="#8d71ab" stroke-width="2"/>
+              <rect x="638" y="437" width="60" height="39" rx="6" fill="#403653"/>
+              <rect x="644" y="442" width="48" height="28" rx="3" fill="#a4e0cc"/>
+              <path d="m649 465 9-6 7 2 8-10 12 14z" fill="#5d9c91"/><circle cx="680" cy="450" r="3" fill="#fff0aa"/>
+              <path d="M649 483h41v11h-41z" fill="#eee0fb"/><path d="M657 485v7m-3-3h6" stroke="#70558f" stroke-width="2"/>
+              <circle cx="683" cy="488" r="2.5" fill="#b2648e"/>
+              <use href="#plant" x="701" y="396"/>
+            </g>
+
+            <!-- Phòng họp -->
+            <g class="furniture">
+              <rect x="789" y="374" width="64" height="40" rx="5" fill="#c5dfe9" stroke="#748ba7" stroke-width="2"/>
+              <path d="M798 403h44m-41-6 9-8 9 3 15-10m-6 0h6v6" fill="none" stroke="#687d9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <use href="#chair" x="896" y="406" color="#aec5eb"/><use href="#chair" x="1003" y="406" color="#aec5eb"/>
+              <use href="#chair" x="896" y="504" color="#aec5eb"/><use href="#chair" x="1003" y="504" color="#aec5eb"/>
+              <rect x="865" y="428" width="170" height="65" rx="28" fill="#829bc2"/>
+              <rect x="865" y="419" width="170" height="66" rx="28" fill="#f0e6fc" stroke="#829bc2" stroke-width="2"/>
+              <rect x="926" y="427" width="44" height="48" rx="8" fill="#cadaf3"/>
+              <rect x="938" y="438" width="20" height="24" rx="3" fill="#fff9ea" transform="rotate(-7 948 450)"/>
+              <path d="M942 445h11m-11 4h10m-10 4h7" stroke="#9d94b7" stroke-width="1.5" stroke-linecap="round"/>
+              <rect x="785" y="460" width="61" height="55" rx="5" fill="#ab87aa" stroke="#715883" stroke-width="2"/>
+              <path d="M789 486h53m-53 23h53" stroke="#715883" stroke-width="3"/>
+              <path d="M794 469v14m6-18v18m8-15v15m-12 9v14m7-12v12" stroke="#f4db97" stroke-width="4"/>
+              <rect class="shelf-book" id="shelf-book" x="823" y="465" width="7" height="19" rx="2" fill="#ffe6ae"/>
+              <use href="#plant" x="1071" y="389"/>
+            </g>
+          </svg>
+          <aside class="kanban" aria-labelledby="kanban-heading">
+            <h3 id="kanban-heading">Kanban</h3>
+            <p id="task">Đang tải đầu việc…</p>
+          </aside>
+          <aside class="device-lab" aria-labelledby="device-heading">
+            <h3 id="device-heading">Phòng thử máy ảo</h3>
+            <p class="device-status" id="device-status" role="status" hidden>
+              <svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="1" width="10" height="16" rx="2"/><path d="M5 14h4"/>
+              </svg>
+              <span></span>
+            </p>
+          </aside>
+          <div id="desk-notices"></div>
+          <div id="actors" aria-hidden="true"></div>
+          <div class="pantry-menu" aria-label="Menu pantry">
+            <h3>Menu pantry</h3>
+            <button type="button" data-pantry="claude"></button>
+            <button type="button" data-pantry="codex"></button>
+            <button type="button" data-pantry="agy2"></button>
+          </div>
+          <a class="work-button library-link shelf-button" href="#library">Thư viện</a>
+        </div>
+        </div>
+      </div>
+    </section>
+    <section class="people" id="people" aria-label="Tình trạng từng AI"></section>
+    <section class="recent-activity" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">Hoạt động gần đây</h2>
+      <p class="work-meta" id="activity-empty">Đang tải hoạt động…</p>
+      <ol id="activity-list"></ol>
+    </section>
+    <div class="work-tabs" role="tablist" aria-label="Công việc văn phòng">
+      <button type="button" role="tab" id="inbox-tab" aria-controls="inbox-panel" aria-selected="true">Hộp thư</button>
+      <button type="button" role="tab" id="ideas-tab" aria-controls="ideas-panel" aria-selected="false" tabindex="-1">Ý tưởng chờ duyệt</button>
+      <button type="button" role="tab" id="reports-tab" aria-controls="library" aria-selected="false" tabindex="-1">Báo cáo</button>
+      <button type="button" role="tab" id="pantry-tab" aria-controls="pantry-panel" aria-selected="false" tabindex="-1">Quota &amp; mô hình</button>
+    </div>
+    <section class="work-panel" id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab">
+      <div class="dialog-head">
+        <h2>Hộp thư việc</h2>
+        <button class="work-button primary" id="new-job" type="button" aria-haspopup="dialog">+ Giao việc</button>
+      </div>
+      <p class="panel-message" id="inbox-message" role="status">Đang tải việc…</p>
+      <table class="inbox-table" hidden>
+        <thead><tr><th scope="col">Công việc</th><th scope="col">Trạng thái</th><th scope="col">Ai làm</th></tr></thead>
+        <tbody id="inbox"></tbody>
+      </table>
+    </section>
+    <section class="work-panel" id="ideas-panel" role="tabpanel" aria-labelledby="ideas-tab" hidden>
+      <h2 id="proposal-heading" tabindex="-1">Ý tưởng chờ duyệt</h2>
+      <p class="panel-message" id="proposal-message" role="status">Đang tải đề xuất…</p>
+      <ul class="proposal-list" id="proposals"></ul>
+      <details id="processed-proposals" hidden>
+        <summary>Đã xử lý</summary>
+        <ul class="proposal-list" id="processed-list"></ul>
+      </details>
+    </section>
+    <section class="work-panel" id="library" role="tabpanel" aria-labelledby="reports-tab" hidden>
+      <h2 id="library-heading" tabindex="-1">Thư viện báo cáo</h2>
+      <div class="job-form report-filters">
+        <label>Tìm báo cáo<input id="report-search" type="search"></label>
+        <label>AI<select id="report-ai"><option value="">Tất cả</option></select></label>
+        <label>Loại<select id="report-type"><option value="">Tất cả</option></select></label>
+      </div>
+      <p class="panel-message" id="report-message" role="status">Đang tải báo cáo…</p>
+      <ul class="proposal-list" id="reports"></ul>
+    </section>
+    <section class="work-panel" id="pantry-panel" role="tabpanel" aria-labelledby="pantry-tab" hidden>
+      <h2 id="pantry-heading" tabindex="-1">Quota &amp; mô hình</h2>
+      <div class="pantry-tabs" role="group" aria-label="Chọn AI"></div>
+      <div id="quota-panel" aria-live="polite"></div>
+      <p class="panel-message" id="current-model"></p>
+      <form class="job-form" id="model-form" hidden>
+        <label>Mô hình<select id="model-select" required></select></label>
+        <label>Mức suy nghĩ<select id="effort-select" required></select></label>
+        <p class="form-error" id="model-message" role="status"></p>
+        <div class="work-actions">
+          <button class="work-button" id="reload-models" type="button">Tải lại danh sách</button>
+          <button class="work-button primary" type="submit">Lưu mô hình</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer><span>Trạng thái cập nhật mỗi 3 giây khi tab hiển thị.</span><span id="changed"></span></footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<dialog class="work-dialog" id="job-dialog" aria-labelledby="job-heading">
+  <div class="dialog-head">
+    <h2 id="job-heading">Giao việc mới cho <span data-coordinator></span></h2>
+    <button class="work-button" type="button" data-close>Đóng</button>
+  </div>
+  <form class="job-form" id="job-form">
+    <label>Tiêu đề
+      <input name="tieuDe" required maxlength="120" autofocus>
+    </label>
+    <label>Mô tả
+      <textarea name="moTa" rows="4" maxlength="2000"></textarea>
+    </label>
+    <label>Mức ưu tiên
+      <select name="uuTien">
+        <option value="gấp">Gấp</option>
+        <option value="bình thường" selected>Bình thường</option>
+        <option value="để sau">Để sau</option>
+      </select>
+    </label>
+    <p class="form-error" id="job-error" role="alert"></p>
+    <button class="work-button primary" type="submit">Gửi việc</button>
+  </form>
+</dialog>
+<dialog class="work-dialog report-reader" id="report-dialog" aria-labelledby="reader-heading">
+  <div class="dialog-head">
+    <h2 id="reader-heading"></h2>
+    <button class="work-button" type="button" data-close autofocus>Đóng</button>
+  </div>
+  <p class="panel-message" id="reader-message" role="status"></p>
+  <article class="report-content" id="report-content"></article>
+</dialog>
+<dialog class="work-dialog proposal-detail" id="proposal-dialog" aria-labelledby="detail-heading">
+  <div class="dialog-head">
+    <h2 id="detail-heading"></h2>
+    <button class="work-button" type="button" data-close autofocus>Đóng</button>
+  </div>
+  <p class="panel-message" id="detail-message" role="status"></p>
+  <pre id="detail-content" hidden></pre>
+</dialog>
+
+<template id="progress-template">
+  <svg xmlns="http://www.w3.org/2000/svg"><text class="desk-model" y="65"><title></title><tspan></tspan></text><g class="desk-progress" display="none">
+    <rect x="-40" y="58" width="80" height="4" rx="2"/>
+    <path d="M-36 60h26"/>
+  </g></svg>
+</template>
+
+<template id="actor-template">
+  <div class="actor" data-pose="ready">
+    <svg class="sprite" viewBox="0 0 60 67" aria-hidden="true">
+      <ellipse cx="30" cy="61" rx="24" ry="6" fill="#31233d" opacity=".2"/>
+      <g class="character">
+        <rect class="shoe left" x="16" y="51" width="12" height="12" rx="4" fill="#3a304c"/>
+        <rect class="shoe right" x="32" y="51" width="12" height="12" rx="4" fill="#3a304c"/>
+        <path class="prop backpack" d="M41 32h6a8 8 0 0 1 8 8v12a4 4 0 0 1-4 4H38V38z" fill="#c28751" stroke="#5c3f36" stroke-width="2"/>
+        <use href="#avatar-base"/><use class="accessory"/>
+        <g class="prop typing-hands" fill="var(--skin)" stroke="var(--shirt)" stroke-width="1">
+          <circle cx="20" cy="51" r="4"/><circle cx="40" cy="51" r="4"/>
+        </g>
+        <path class="prop backpack" d="M40 35q9 3 7 15" fill="none" stroke="#f0c686" stroke-width="3" stroke-linecap="round"/>
+        <path class="prop wave-hand" d="M45 47q3-11 6-12l3-4m-3 4 4-1" fill="none" stroke="var(--skin)" stroke-width="4" stroke-linecap="round"/>
+        <g class="prop coffee">
+          <path d="M42 42h13v9q-6 6-13 0z" fill="#fff2cf" stroke="#775a78" stroke-width="1.5"/>
+          <path d="M55 44q8-1 4 5l-4 1m-8-12q-4-4 0-7" fill="none" stroke="#775a78" stroke-width="1.4" stroke-linecap="round"/>
+          <path class="steam" d="M51 37q-3-3 1-6" fill="none" stroke="#8c778d" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+        <g class="prop phone"><rect x="35" y="36" width="11" height="17" rx="3" fill="#493a61"/><rect x="37" y="39" width="7" height="10" rx="1" fill="#aee7e2"/></g>
+        <g class="prop book"><rect x="10" y="37" width="18" height="16" rx="2" fill="#f8d68a" stroke="#705480" stroke-width="2"/><path d="M14 39v12m4-9h7" stroke="#705480" stroke-width="1.4"/></g>
+        <g class="prop game">
+          <path d="M19 42h22q7 0 8 10 0 6-6 3l-5-4H22l-5 4q-6 3-6-3 1-10 8-10z" fill="#f2e4ff" stroke="#5e4f7c" stroke-width="1.5"/>
+          <path d="M20 44v6m-3-3h6m16-1h2m-5 3h2" stroke="#695385" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+        <g class="prop water" transform="rotate(12 47 47)">
+          <path d="M39 44q-11-6-9 3 0 4 9 3m11-3 12-6" fill="none" stroke="#437d75" stroke-width="3" stroke-linecap="round"/>
+          <rect x="37" y="42" width="16" height="12" rx="4" fill="#7bd4b8" stroke="#437d75" stroke-width="1.4"/>
+          <path class="drops" d="m64 44 1 3m3-2 1 3" stroke="#498ec0" stroke-width="2" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+    <div class="speech" hidden><span></span><time hidden></time></div>
+  </div>
+</template>
+<template id="profile-template">
+  <article class="profile">
+    <div class="profile-head">
+      <svg class="profile-avatar" viewBox="10 0 40 42" aria-hidden="true"><use href="#avatar-base"/><use class="accessory"/></svg>
+      <div class="profile-name"><h3></h3><p class="role"></p></div>
+      <span class="profile-status" role="status">Đang kết nối</span>
+    </div>
+    <p class="say"></p>
+    <progress class="mini-quota" max="100"></progress>
+    <p class="shift-label" hidden></p>
+    <button class="profile-handoff" type="button" aria-haspopup="dialog" hidden>Bàn giao</button>
+  </article>
+</template>
+<script type="application/json" id="office-members"><!-- NGUOI --></script>
+<script>
+  const $ = (selector, parent = document) => parent.querySelector(selector);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const override = new URLSearchParams(location.search).get("gio");
+  const demoHour = /^(?:[01]?\d|2[0-3])$/.test(override ?? "") ? Number(override) : null;
+  const desks = new Map();
+  const mapFrame = $(".map-frame");
+  const speechLayer = node("div", "speech-layer");
+  speechLayer.setAttribute("aria-hidden", "true");
+  $(".map").append(speechLayer);
+  new ResizeObserver(([entry]) => {
+    mapFrame.style.setProperty("--map-scale", entry.contentRect.width / 1120);
+  }).observe(mapFrame);
+  const NGUOI = JSON.parse($("#office-members").textContent);
+  const coordinator = NGUOI.claude.name;
+  for (const label of document.querySelectorAll("[data-coordinator]")) label.textContent = coordinator;
+  const identity = (id) => id === "agy" ? { name: "Su" } : Object.hasOwn(NGUOI, id) ? NGUOI[id] : null;
+
+  function assigneeName(value) {
+    const text = typeof value === "string" ? value.trim() : "";
+    const key = text.toLowerCase();
+    if ([coordinator, NGUOI.claude.fullName].some((name) => key === `${name.toLowerCase()} tự chọn`)) return "";
+    for (const [id, person] of Object.entries(NGUOI)) {
+      if ([id, person.name.toLowerCase(), person.fullName.toLowerCase()].includes(key)) return person.name;
+    }
+    return text;
+  }
+  const range = (min, max) => min + Math.random() * (max - min);
+  const pick = (items) => items[Math.floor(Math.random() * items.length)];
+
+  // Mỗi nhánh nối một vị trí với hành lang qua đúng một cửa.
+  const points = new Map();
+  function path(from, positions) {
+    for (const [id, x, y] of positions) {
+      points.set(id, { id, x, y, neighbors: [] });
+      if (from) {
+        points.get(from).neighbors.push(id);
+        points.get(id).neighbors.push(from);
+      }
+      from = id;
+    }
+  }
+  path(null, [
+    ["pantry-hall", 182, 281], ["work-hall", 439, 281], ["chill-hall", 506, 281],
+    ["boss-hall", 951, 281], ["meeting-hall", 953, 304],
+  ]);
+  path("work-hall", [["work-door", 439, 237], ["work-center", 439, 218]]);
+  path("work-center", [
+    ["code-visit", 227, 218], ["code-aisle", 105, 218],
+  ]);
+  path("work-center", [["research-aisle", 510, 218], ["research-visit", 632, 218]]);
+  path("code-aisle", [["code-side", 105, 156], ["codex", 170, 156]]);
+  path("research-aisle", [["research-side", 510, 156], ["agy2", 573, 156]]);
+  path("code-visit", [["deliver-codex", 227, 156]]);
+  path("research-visit", [["deliver-agy2", 632, 156]]);
+  path("boss-hall", [
+    ["boss-door", 951, 237], ["boss-aisle", 902, 218], ["boss-side", 902, 156], ["claude", 975, 156],
+  ]);
+  path("boss-side", [["kanban", 847, 185]]);
+  path("pantry-hall", [
+    ["pantry-door", 182, 315], ["pantry-center", 151, 408], ["coffee", 151, 482],
+  ]);
+  path("chill-hall", [["chill-door", 506, 315], ["chill-center", 506, 413]]);
+  path("chill-center", [["bean-side", 481, 472], ["phone", 410, 486]]);
+  path("chill-center", [["game-aisle", 588, 413], ["game", 611, 493]]);
+  path("chill-center", [["plant-side", 614, 394], ["water", 669, 405]]);
+  path("boss-hall", [["exit-hall", 1086, 281], ["exit", 1120, 281]]);
+  path("meeting-hall", [["meeting-door", 953, 315], ["meeting-center", 953, 374]]);
+  path("meeting-center", [["chat-left", 896, 414]]);
+  path("meeting-center", [["chat-right", 1003, 414]]);
+  path("meeting-center", [["library-aisle", 863, 376], ["library-shelf", 869, 488]]);
+
+  const lines = Object.entries({
+    coffee: ["Cà phê là chân ái.", "Một ly cho tỉnh táo nha.", "Mùi cà phê thơm ghê!", "Pha thêm một ly hong?"],
+    phone: ["Chill xíu rồi làm tiếp.", "Lướt đúng một chút thôi.", "Bean bag ôm vừa khít.", "Cho mình nghỉ mắt xíu nha."],
+    game: ["Một ván nhẹ thôi nha.", "Ok slay, qua màn rồi!", "Ván này mình gỡ được.", "Tay cầm sạc đầy luôn!"],
+    water: ["Uống nước nha bé cây.", "Lá mới lên xinh ghê.", "Tưới vừa đủ thôi nè.", "Cây cũng cần chill mà."],
+    chat: ["Nay có gì vui kể nghe?", "Deadline gì tầm này, nghỉ xíu!", "Họp chuyện vui thôi nha.", "Ok slay, kể tiếp đi!"],
+  }).map(([pose, phrases]) => [pose, { phrases, index: Math.floor(range(0, phrases.length)) }]);
+  const dialogue = new Map(lines);
+  const soloActivities = ["coffee", "phone", "game", "water"];
+
+  function setText(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+  }
+
+  function route(from, to, previous) {
+    if (from === to) return [from];
+    for (const next of points.get(from).neighbors) {
+      if (next === previous) continue;
+      const rest = route(next, to, from);
+      if (rest) return [from, ...rest];
+    }
+    return null;
+  }
+
+  function setPosition(desk, x, y) {
+    desk.x = x;
+    desk.y = y;
+    desk.actor.style.transform = `translate(${x}px,${y}px)`;
+    desk.actor.style.zIndex = desk.actor.dataset.pose === "handoff" ? 570 : Math.round(y);
+  }
+
+  function setPose(desk, pose, text = "") {
+    desk.actor.dataset.pose = pose;
+    desk.actor.style.zIndex = pose === "handoff" ? 570 : Math.round(desk.y);
+    desk.station.toggleAttribute("data-typing", pose === "work");
+    const timer = $("time", desk.speech);
+    timer.hidden = pose !== "work";
+    if (!timer.hidden) setText(timer, workDuration(desk));
+    if (desk.speechText === text && desk.speech.dataset.pose === pose) return;
+    desk.speech.dataset.pose = pose;
+    desk.speechText = text;
+    desk.speechUntil = pose === "work" && text ? Infinity : text ? Date.now() + 6000 : 0;
+    setText(desk.speech.firstElementChild, text ? `${NGUOI[desk.id].name} · ${text}` : "");
+    refreshSpeech();
+  }
+
+  // Tọa độ theo mặt bằng 1120 × 560, chừa khoảng trong vách cho viền và đuôi.
+  const speechRooms = [
+    { left: 24, top: 25, right: 676, bottom: 229 },
+    { left: 713, top: 25, right: 1096, bottom: 229 },
+    { left: 24, top: 323, right: 301, bottom: 534 },
+    { left: 338, top: 323, right: 728, bottom: 534 },
+    { left: 765, top: 323, right: 1096, bottom: 534 },
+  ];
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+  function positionSpeech(desk, occupied) {
+    const { x, y, speech } = desk;
+    const room = speechRooms.find(({ left, top, right, bottom }) =>
+      x >= left && x <= right && y >= top && y <= bottom);
+    if (!room) {
+      speech.hidden = true;
+      return;
+    }
+    const width = speech.offsetWidth;
+    const height = speech.offsetHeight;
+    const text = speech.firstElementChild;
+    speech.toggleAttribute("data-scroll", text.scrollHeight > text.clientHeight);
+    // Giữ lời thoại cà phê bên trái bảng menu treo tường.
+    const maxRight = speech.dataset.pose === "coffee" ? 188 : room.right;
+    const left = clamp(x - width / 2, room.left, maxRight - width);
+    const top = clamp(y - 66 - height, room.top, room.bottom - height - 6);
+    const gap = 8;
+    const candidates = [[left, top]];
+    for (const other of occupied) {
+      candidates.push(
+        [other.left - width - gap, top], [other.right + gap, top],
+        [left, other.top - height - gap], [left, other.bottom + gap],
+      );
+    }
+    const [boxLeft, boxTop] = candidates.find(([l, t]) =>
+      l >= room.left && l + width <= maxRight && t >= room.top && t + height + 6 <= room.bottom &&
+      occupied.every((other) => l + width + gap <= other.left || l >= other.right + gap ||
+        t + height + gap <= other.top || t >= other.bottom + gap)
+    ) || candidates[0];
+    speech.style.left = boxLeft + "px";
+    speech.style.top = boxTop + "px";
+    speech.style.setProperty("--tail-x", clamp(x - boxLeft, 10, width - 10) + "px");
+    occupied.push({ left: boxLeft, top: boxTop, right: boxLeft + width, bottom: boxTop + height });
+  }
+
+  let nextSpeechExpiry = Infinity;
+  function refreshSpeech() {
+    const now = Date.now();
+    const active = [...desks.values()].filter((desk) => desk.speechUntil > now);
+    const priority = (desk) => desk.actor.dataset.pose === "work" ? 3 : desk.shiftTransition ? 2 : Number(desk.activity === "handoff");
+    active.sort((a, b) => priority(b) - priority(a) || b.speechUntil - a.speechUntil);
+    const visible = active.slice(0, Math.max(2, active.filter((desk) => desk.actor.dataset.pose === "work").length));
+    for (const desk of desks.values()) desk.speech.hidden = !visible.includes(desk);
+    const occupied = [];
+    for (const desk of visible) positionSpeech(desk, occupied);
+    nextSpeechExpiry = Math.min(...active.map((desk) => desk.speechUntil), Infinity);
+  }
+
+  function arrive(desk) {
+    const { target, finish } = desk.walk;
+    const point = points.get(target);
+    desk.node = target;
+    desk.walk = null;
+    setPosition(desk, point.x, point.y);
+    finish();
+  }
+
+  function walkTo(desk, target, finish) {
+    let stops = route(desk.node, target);
+    if (desk.walk) {
+      const forward = desk.walk.stops[0];
+      // Khi đổi đích giữa chừng, đi tiếp hoặc quay lại trên chính đoạn đang đi.
+      const throughForward = route(forward, target, desk.node);
+      if (throughForward) stops = throughForward;
+    }
+    desk.walk = { target, finish, stops };
+    const point = points.get(target);
+    if (reducedMotion.matches || (desk.x === point.x && desk.y === point.y)) {
+      arrive(desk);
+    } else {
+      setPose(desk, "walking");
+    }
+  }
+
+  function advanceWalk(desk, elapsed) {
+    const walk = desk.walk;
+    let distance = elapsed * .145;
+    while (walk.stops.length) {
+      const stop = points.get(walk.stops[0]);
+      const dx = stop.x - desk.x;
+      const dy = stop.y - desk.y;
+      const segment = Math.hypot(dx, dy);
+      if (segment > distance) {
+        setPosition(desk, desk.x + dx * distance / segment, desk.y + dy * distance / segment);
+        return;
+      }
+      distance -= segment;
+      desk.node = stop.id;
+      setPosition(desk, stop.x, stop.y);
+      walk.stops.shift();
+    }
+    arrive(desk);
+  }
+
+  let officeTime = 0;
+  let lastFrame = null;
+  let frameId;
+  function frame(timestamp) {
+    const elapsed = lastFrame == null ? 0 : Math.min(50, timestamp - lastFrame);
+    lastFrame = timestamp;
+    officeTime += elapsed;
+    const now = Date.now();
+    if (now >= nextSpeechExpiry) refreshSpeech();
+    if (now >= shiftClock) {
+      shiftClock = now + 1000;
+      for (const desk of desks.values()) {
+        updateShiftCountdown(desk, now);
+        if (desk.actor.dataset.pose === "work") setText($("time", desk.speech), workDuration(desk, now));
+      }
+    }
+    for (const desk of desks.values()) {
+      if (desk.walk) advanceWalk(desk, elapsed);
+      if (desk.action && officeTime >= desk.deadline) {
+        const action = desk.action;
+        desk.action = null;
+        action();
+      }
+    }
+    frameId = requestAnimationFrame(frame);
+  }
+
+  function later(desk, delay, action) {
+    desk.deadline = officeTime + delay;
+    desk.action = action;
+  }
+
+  function sayFor(pose) {
+    const group = dialogue.get(pose);
+    const line = group.phrases[group.index];
+    group.index = (group.index + 1) % group.phrases.length;
+    return line;
+  }
+
+  function makeDesk(id) {
+    const actor = $("#actor-template").content.firstElementChild.cloneNode(true);
+    const profile = $("#profile-template").content.firstElementChild.cloneNode(true);
+    actor.classList.add(id);
+    profile.classList.add(id);
+    $(".accessory", actor).setAttribute("href", `#look-${id}`);
+    $(".accessory", profile).setAttribute("href", `#look-${id}`);
+    $("#actors").append(actor);
+    $("#people").append(profile);
+    const speech = $(".speech", actor);
+    speech.classList.add(id);
+    speechLayer.append(speech);
+    const desk = {
+      id, actor, profile, speech, node: id, station: $(`#station-${id}`),
+      name: $("h3", profile), fullName: $(".role", profile), say: $(".say", profile),
+      status: $(".profile-status", profile), miniQuota: $(".mini-quota", profile),
+      countdown: $(".shift-label", profile), profilePaper: $(".profile-handoff", profile),
+    };
+    desk.notice = node("p", "desk-notice");
+    desk.notice.hidden = true;
+    desk.notice.style.left = (points.get(id).x + 84) + "px";
+    desk.paper = node("button", "shift-paper", "Bàn giao");
+    desk.paper.type = "button";
+    desk.paper.hidden = true;
+    desk.paper.style.left = (points.get(id).x + 32) + "px";
+    desk.paper.setAttribute("aria-haspopup", "dialog");
+    for (const button of [desk.paper, desk.profilePaper]) {
+      button.setAttribute("aria-label", `Bàn giao của ${NGUOI[id].name}`);
+      button.addEventListener("click", () => openHandoff(desk));
+    }
+    $("#desk-notices").append(desk.notice, desk.paper);
+    desk.progress = $("#progress-template").content.querySelector("g").cloneNode(true);
+    desk.modelLabel = $("#progress-template").content.querySelector(".desk-model").cloneNode(true);
+    desk.station.append(desk.progress, desk.modelLabel);
+    setText($(".desk-label", desk.station), NGUOI[id].name);
+    setText($(".desk-full-name", desk.station), NGUOI[id].fullName);
+    setText(desk.name, NGUOI[id].name);
+    setText(desk.fullName, `${NGUOI[id].fullName} · ${NGUOI[id].role}`);
+    desk.fullName.title = `${NGUOI[id].fullName} · ${NGUOI[id].role}`;
+    const point = points.get(id);
+    setPosition(desk, point.x, point.y);
+    desks.set(id, desk);
+    return desk;
+  }
+
+  function heldForHandoff(desk) {
+    return handoff?.recipient === desk || (desk.id === "claude" && Boolean(handoff || inboxNotice));
+  }
+
+  function home(desk, wait = range(2400, 6200)) {
+    if (desk.data.offShift || desk.shiftTransition) return;
+    desk.activity = null;
+    desk.action = null;
+    walkTo(desk, desk.id, () => {
+      setPose(desk, desk.busy ? "work" : "ready", desk.busy ? desk.data.say : "");
+      if (!desk.busy && !heldForHandoff(desk)) later(desk, wait, () => chooseActivity(desk));
+    });
+  }
+
+  function endChat(pair, leaving) {
+    for (const member of pair.members) {
+      member.pair = null;
+      member.action = null;
+      if (member !== leaving) home(member);
+    }
+  }
+
+  function startChat(desk, partner) {
+    const pair = { members: [desk, partner], arrived: 0 };
+    pair.members.forEach((member, index) => {
+      member.pair = pair;
+      member.activity = "chat";
+      member.previous = "chat";
+      member.action = null;
+      walkTo(member, index ? "chat-right" : "chat-left", () => {
+        setPose(member, "chat", index ? "" : sayFor("chat"));
+        if (++pair.arrived !== pair.members.length) return;
+        later(desk, 2400, () => {
+          setPose(desk, "chat");
+          setPose(partner, "chat", sayFor("chat"));
+          later(desk, range(5000, 7200), () => endChat(pair));
+        });
+      });
+    });
+  }
+
+  function chooseActivity(desk) {
+    if (desk.data.offShift || desk.shiftTransition || desk.busy || heldForHandoff(desk) || desk.activity === "shelve") return;
+    const others = [...desks.values()].filter((other) => other !== desk);
+    const choices = soloActivities.filter((item) => !others.some((other) => other.activity === item));
+    const partner = others.some((other) => other.pair) ? null : pick(others.filter((other) =>
+      !other.data.offShift && !other.shiftTransition && !other.busy && !other.activity && !other.walk && !heldForHandoff(other)));
+    if (partner) choices.push("chat", "chat");
+    const fresh = choices.filter((choice) => choice !== desk.previous);
+    const activity = pick(fresh.length ? fresh : choices);
+    if (!activity) {
+      later(desk, 2200, () => chooseActivity(desk));
+      return;
+    }
+    desk.previous = activity;
+    if (activity === "chat") {
+      startChat(desk, partner);
+      return;
+    }
+    desk.activity = activity;
+    walkTo(desk, activity, () => {
+      setPose(desk, activity, sayFor(activity));
+      later(desk, range(8200, 13500), () => home(desk));
+    });
+  }
+
+  let handoff = null;
+  let inboxNotice = null;
+  let nextInboxNotice = null;
+  let officeTask = "Đang tải đầu việc…";
+  const jobQueue = new Map();
+
+  function updateKanbanTask() {
+    const title = inboxNotice?.tieuDe || handoff?.job || officeTask;
+    const task = $("#task");
+    setText(task, title);
+    task.title = title;
+  }
+
+  function beginHandoff() {
+    if (handoff || inboxNotice) return;
+    const claude = desks.get("claude");
+    if (!claude || claude.data.offShift || claude.shiftTransition || claude.activity === "shelve") return;
+    if (nextInboxNotice) {
+      inboxNotice = nextInboxNotice;
+      nextInboxNotice = null;
+      updateKanbanTask();
+      if (claude.pair) endChat(claude.pair, claude);
+      claude.action = null;
+      claude.activity = "handoff";
+      walkTo(claude, "kanban", () => {
+        setPose(claude, "handoff", "Có việc mới nè!");
+        later(claude, 5200, () => {
+          inboxNotice = null;
+          updateKanbanTask();
+          home(claude);
+          beginHandoff();
+        });
+      });
+      return;
+    }
+    const waiting = [...jobQueue].find(([recipient]) =>
+      !recipient.data.offShift && !recipient.shiftTransition && recipient.activity !== "shelve");
+    if (!waiting) return;
+    const [recipient, job] = waiting;
+    jobQueue.delete(recipient);
+    handoff = { recipient, job };
+    updateKanbanTask();
+    if (claude.pair) endChat(claude.pair, claude);
+    if (recipient.pair) endChat(recipient.pair, recipient);
+    claude.action = null;
+    claude.activity = "handoff";
+    home(recipient);
+    walkTo(claude, `deliver-${recipient.id}`, () => {
+      setPose(claude, "handoff", `Việc mới nè: ${job}`);
+      later(claude, 5200, () => {
+        walkTo(claude, "claude", () => {
+          handoff = null;
+          updateKanbanTask();
+          if (!recipient.busy) home(recipient);
+          home(claude);
+          beginHandoff();
+        });
+      });
+    });
+  }
+
+  function assignedJob(data) {
+    // API dùng cùng lời mô tả cho một việc, kèm bước đang làm hoặc câu báo nghỉ.
+    const say = data.say?.trim() ?? "";
+    if (!data.busy) return /^Vừa xong: (.+)\. Đang nghỉ\.$/s.exec(say)?.[1] ?? "";
+    const split = say.lastIndexOf(" · ");
+    const job = split < 0 ? say : say.slice(0, split);
+    return ["Việc Claude giao", "Đang tìm tài liệu"].includes(job) ? "" : job;
+  }
+
+  function workDuration(desk, now = Date.now()) {
+    const seconds = Math.max(0, Math.floor((now - (desk.data.startedAt ?? desk.started)) / 1000));
+    const minutes = Math.floor(seconds / 60);
+    if (!minutes) return `Đã làm ${seconds} giây`;
+    const hours = Math.floor(minutes / 60);
+    return hours ? `Đã làm ${hours} giờ ${minutes % 60} phút` : `Đã làm ${minutes} phút`;
+  }
+
+  const shiftWarning = "Sắp hết ca, đang viết bàn giao";
+  let shiftClock = 0;
+
+  function updateShiftCountdown(desk, now = Date.now()) {
+    if (!desk.data.offShift) return;
+    const { resumesAt } = desk.data;
+    let message = "Tan ca · chờ hồi phục";
+    if (resumesAt !== null) {
+      const seconds = Math.max(0, Math.ceil((resumesAt - now) / 1000));
+      const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+      message = "Tan ca · vào ca lại sau " + time.map((value, i) => i ? String(value).padStart(2, "0") : value).join(":");
+    }
+    setText(desk.notice, message);
+    setText(desk.countdown, message);
+  }
+
+  function closeShift(desk, first) {
+    if (desk.pair) endChat(desk.pair, desk);
+    if (desk.activity === "shelve") shelving = false;
+    const claude = desks.get("claude");
+    if (handoff && (handoff.recipient === desk || claude === desk)) {
+      const { recipient, job } = handoff;
+      handoff = null;
+      if (!jobQueue.has(recipient)) jobQueue.set(recipient, job);
+      if (claude !== desk) home(claude);
+    }
+    if (desk.id === "claude" && inboxNotice) {
+      nextInboxNotice ||= inboxNotice;
+      inboxNotice = null;
+    }
+    updateKanbanTask();
+    desk.action = null;
+    desk.activity = null;
+    desk.shiftTransition = "leaving";
+    desk.actor.dataset.shift = "leaving";
+    const finish = () => {
+      desk.actor.hidden = true;
+      desk.shiftTransition = null;
+      delete desk.actor.dataset.shift;
+      setPose(desk, "ready");
+    };
+    if (first) {
+      desk.node = "exit";
+      setPosition(desk, points.get("exit").x, points.get("exit").y);
+      finish();
+    } else {
+      const depart = () => walkTo(desk, "exit", finish);
+      walkTo(desk, desk.id, () => {
+        if (reducedMotion.matches) return depart();
+        setPose(desk, "wave", "Tan ca nha, mai làm tiếp!");
+        later(desk, 1600, depart);
+      });
+    }
+  }
+
+  function reopenShift(desk) {
+    desk.action = null;
+    desk.shiftTransition = "returning";
+    delete desk.actor.dataset.shift;
+    desk.actor.hidden = false;
+    walkTo(desk, desk.id, () => {
+      desk.station.removeAttribute("data-off-shift");
+      desk.paper.hidden = true;
+      setPose(desk, "read", "Đọc bàn giao, làm tiếp nè");
+      later(desk, 6000, () => {
+        desk.shiftTransition = null;
+        home(desk);
+        beginHandoff();
+        beginShelving();
+      });
+    });
+  }
+
+  function updateDesk(data) {
+    if (!Object.hasOwn(NGUOI, data.id)) return;
+    const desk = desks.get(data.id) || makeDesk(data.id);
+    const first = desk.data == null;
+    const shiftChanged = Boolean(desk.data?.offShift) !== data.offShift;
+    const busyChanged = desk.busy !== Boolean(data.busy);
+    if (busyChanged) desk.started = Date.now();
+    desk.busy = Boolean(data.busy);
+    desk.data = data;
+    const warning = !data.offShift && data.quotaPercent >= 90;
+    setText(desk.status, data.offShift ? "Tan ca" : desk.busy ? "Đang bận" : "Đang rảnh");
+    setText(desk.say, data.offShift ? "" : data.say ?? "");
+    desk.say.hidden = data.offShift;
+    showDeskModel(desk, data.model);
+    desk.say.title = desk.say.textContent;
+    desk.profile.toggleAttribute("data-off-shift", data.offShift);
+    desk.profile.toggleAttribute("data-warning", warning);
+    desk.notice.toggleAttribute("data-warning", warning);
+    desk.notice.hidden = !warning && !data.offShift;
+    desk.countdown.hidden = desk.notice.hidden;
+    desk.profilePaper.hidden = !data.offShift;
+    if (data.offShift) {
+      desk.paper.hidden = false;
+      desk.station.setAttribute("data-off-shift", "");
+      updateShiftCountdown(desk);
+    } else if (warning) {
+      setText(desk.notice, shiftWarning);
+      setText(desk.countdown, shiftWarning);
+    }
+    updateMiniQuota(desk, data.quotaPercent);
+    for (const element of [desk.profile, desk.station, desk.actor]) element.toggleAttribute("data-busy", desk.busy);
+    if (desk.busy) desk.progress.removeAttribute("display");
+    else desk.progress.setAttribute("display", "none");
+    if (desk.id === "claude") {
+      const device = $("#device-status");
+      device.hidden = !data.platform;
+      setText($("span", device), data.platform ? `Đang test ${data.platform}` : "");
+    }
+
+    if (shiftChanged) {
+      if (data.offShift) closeShift(desk, first);
+      else reopenShift(desk);
+    }
+    if (data.offShift || desk.shiftTransition) return;
+
+    if (desk.id !== "claude") {
+      const job = assignedJob(data);
+      if (!first && job && job !== desk.job) jobQueue.set(desk, job);
+      if (first || job) desk.job = job;
+    }
+
+    if (busyChanged && desk.activity !== "shelve" && !(desk.id === "claude" && heldForHandoff(desk))) {
+      if (desk.pair) endChat(desk.pair, desk);
+      home(desk, first ? range(1100, 4600) : range(1600, 3600));
+    } else if (desk.actor.dataset.pose === "work") {
+      setPose(desk, "work", data.say ?? "");
+    }
+  }
+
+  function quotaColor(percent) {
+    return percent >= 90 ? "#dc5b69" : percent >= 70 ? "#c38a16" : "#3ca47c";
+  }
+
+  function updateMiniQuota(desk, percent) {
+    const hasQuota = Number.isFinite(percent);
+    const label = hasQuota ? `Quota đã dùng cao nhất: ${percent}%` : "Chưa có số liệu quota";
+    if (desk.miniQuota.title === label) return;
+    desk.miniQuota.title = label;
+    desk.miniQuota.setAttribute("aria-label", label);
+    desk.miniQuota.style.setProperty("--quota-color", hasQuota ? quotaColor(percent) : "transparent");
+    desk.miniQuota.value = hasQuota ? percent : 0;
+  }
+
+  function showDeskModel(desk, model) {
+    const name = typeof model === "string" ? model : "";
+    setText($("title", desk.modelLabel), name);
+    setText($("tspan", desk.modelLabel), name.length > 26 ? name.slice(0, 24) + "…" : name);
+  }
+
+  async function api(url, body) {
+    const options = { cache: "no-store" };
+    if (body) Object.assign(options, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.loi || "Không thực hiện được yêu cầu.");
+    return data;
+  }
+
+  function node(tag, className, text = "") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  function statusLabel(text) {
+    const label = node("span", "work-status", text);
+    label.dataset.status = text;
+    return label;
+  }
+
+  let toastTimer;
+  function toast(message) {
+    const region = $("#toast");
+    region.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { region.textContent = ""; }, 4000);
+  }
+
+  let inboxVersion = 0;
+  let inboxSnapshot;
+  let previousNew = new Set();
+  function showInbox(jobs) {
+    const list = $("#inbox");
+    const message = $("#inbox-message");
+    setText(message, jobs.length ? "" : "Chưa có việc trong hộp thư.");
+    const snapshot = JSON.stringify(jobs);
+    if (snapshot === inboxSnapshot) return;
+    inboxSnapshot = snapshot;
+    const waiting = jobs.filter((job) => job.trangThai === "mới");
+    const arrived = waiting.filter((job) => !previousNew.has(job.id));
+    previousNew = new Set(waiting.map((job) => job.id));
+    if (nextInboxNotice && !previousNew.has(nextInboxNotice.id)) nextInboxNotice = null;
+    if (arrived.length) nextInboxNotice = arrived.at(-1);
+    list.closest("table").hidden = !jobs.length;
+    list.replaceChildren(...jobs.slice().reverse().map((job) => {
+      const item = node("tr", "");
+      item.toggleAttribute("data-urgent", job.uuTien === "gấp");
+      const title = node("td", "");
+      const state = node("td", "");
+      const status = ["mới", "đã nhận", "đang làm", "xong"].includes(job.trangThai) ? job.trangThai : "Chưa rõ";
+      title.append(node("strong", "", job.tieuDe), node("p", "work-meta", job.uuTien));
+      if (job.moTa) title.append(node("p", "", job.moTa));
+      state.append(statusLabel(status));
+      const assignee = assigneeName(job.nguoiLam);
+      item.append(title, state, node("td", "", assignee || `Chờ ${coordinator} phân công`));
+      return item;
+    }));
+    beginHandoff();
+  }
+
+  async function refreshInbox() {
+    const version = ++inboxVersion;
+    try {
+      const jobs = await api("/api/viec");
+      if (version === inboxVersion) showInbox(jobs);
+    } catch {
+      if (version === inboxVersion) setText($("#inbox-message"), "Không tải được hộp thư. Đang thử lại…");
+    }
+  }
+
+  const jobDialog = $("#job-dialog");
+  const jobForm = $("#job-form");
+  $("#new-job").addEventListener("click", () => {
+    setText($("#job-error"), "");
+    jobDialog.showModal();
+  });
+  document.querySelectorAll("[data-close]").forEach((button) => {
+    button.addEventListener("click", () => button.closest("dialog").close());
+  });
+  const titleInput = jobForm.elements.tieuDe;
+  titleInput.addEventListener("input", () => titleInput.setCustomValidity(""));
+  jobForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = event.submitter;
+    if (submit.disabled) return;
+    const data = Object.fromEntries(new FormData(jobForm));
+    if (!data.tieuDe.trim()) {
+      titleInput.setCustomValidity("Nhập tiêu đề công việc.");
+      titleInput.reportValidity();
+      return;
+    }
+    submit.disabled = true;
+    setText($("#job-error"), "");
+    try {
+      await api("/api/viec", data);
+      jobForm.reset();
+      jobDialog.close();
+      toast("Đã gửi việc.");
+      void refreshInbox();
+    } catch (error) {
+      setText($("#job-error"), error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  const proposalDialog = $("#proposal-dialog");
+  const pendingProposals = $("#proposals");
+  const processedProposals = $("#processed-proposals");
+  const processedList = $("#processed-list");
+  function updateProposalMessage() {
+    processedProposals.hidden = !processedList.childElementCount;
+    setText($("#proposal-message"), pendingProposals.childElementCount ? "" : "Chưa có ý tưởng nào cần duyệt");
+  }
+  let detailVersion = 0;
+  proposalDialog.addEventListener("close", () => { detailVersion++; });
+  async function openProposal(proposal) {
+    const version = ++detailVersion;
+    const content = $("#detail-content");
+    const message = $("#detail-message");
+    content.hidden = true;
+    setText($("#detail-heading"), proposal.ten);
+    setText(message, "Đang tải chi tiết…");
+    proposalDialog.showModal();
+    try {
+      const detail = await api(`/api/de-xuat/${proposal.so}`);
+      if (detailVersion !== version || !proposalDialog.open) return;
+      setText(content, detail.noiDung);
+      content.hidden = false;
+      setText(message, "");
+    } catch (error) {
+      if (detailVersion === version && proposalDialog.open) setText(message, error.message);
+    }
+  }
+
+  function proposalCard(proposal) {
+    const card = node("li", "proposal-card");
+    const row = node("div", "work-row");
+    const title = node("h3", "");
+    const open = node("button", "proposal-open", `${proposal.so}. ${proposal.ten}`);
+    open.type = "button";
+    open.setAttribute("aria-haspopup", "dialog");
+    open.addEventListener("click", () => openProposal(proposal));
+    title.append(open);
+    const status = statusLabel(proposal.trangThai);
+    row.append(title, status);
+    card.append(row, node("p", "", proposal.loiIch),
+      node("p", "work-meta", `${proposal.manLuong} · Công sức ${proposal.congSuc}`));
+    if (proposal.trangThai === "chờ duyệt") {
+      const actions = node("div", "work-actions");
+      const approve = node("button", "work-button primary", "Duyệt");
+      const dismiss = node("button", "work-button", "Bỏ");
+      for (const [button, trangThai] of [[approve, "đã duyệt"], [dismiss, "bỏ"]]) {
+        button.type = "button";
+        button.addEventListener("click", async () => {
+          approve.disabled = dismiss.disabled = true;
+          setText($("#proposal-message"), "");
+          try {
+            const result = await api(`/api/de-xuat/${proposal.so}`, { trangThai });
+            card.remove();
+            processedList.prepend(proposalCard(result));
+            updateProposalMessage();
+            ($(".proposal-open", pendingProposals) || $("#proposal-heading")).focus();
+            toast(trangThai === "đã duyệt" ? "Đã duyệt đề xuất." : "Đã bỏ đề xuất.");
+          } catch (error) {
+            setText($("#proposal-message"), error.message);
+            approve.disabled = dismiss.disabled = false;
+          }
+        });
+      }
+      actions.append(approve, dismiss);
+      card.append(actions);
+    }
+    return card;
+  }
+
+  async function loadProposals() {
+    const message = $("#proposal-message");
+    try {
+      const proposals = await api("/api/de-xuat");
+      pendingProposals.replaceChildren(...proposals.filter((p) => p.trangThai === "chờ duyệt").map(proposalCard));
+      processedList.replaceChildren(...proposals.filter((p) => ["đã duyệt", "bỏ"].includes(p.trangThai)).map(proposalCard));
+      updateProposalMessage();
+    } catch (error) {
+      setText(message, error.message);
+    }
+  }
+
+  const workTabs = [...document.querySelectorAll(".work-tabs [role=tab]")];
+  const pantry = $("#pantry-panel");
+
+  function selectWorkTab(id, agent) {
+    const wasPantry = !pantry.hidden;
+    for (const tab of workTabs) {
+      const selected = tab.id === id;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+    }
+    if (pantry.hidden && wasPantry) {
+      pantryVersion++;
+      clearTimeout(quotaTimer);
+    } else if (!pantry.hidden && (!wasPantry || agent)) {
+      void selectPantryAgent(agent || pantryAgent || "codex");
+      if (!wasPantry) void refreshQuota();
+    }
+  }
+
+  for (const [index, tab] of workTabs.entries()) {
+    tab.addEventListener("click", () => {
+      selectWorkTab(tab.id);
+      if (matchMedia("(max-width:700px)").matches) {
+        document.getElementById(tab.getAttribute("aria-controls")).scrollIntoView({ block: "nearest" });
+      }
+    });
+    tab.addEventListener("keydown", (event) => {
+      const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: workTabs.length - 1 }[event.key];
+      if (!Number.isInteger(next)) return;
+      event.preventDefault();
+      const target = workTabs[(next + workTabs.length) % workTabs.length];
+      selectWorkTab(target.id);
+      target.focus();
+    });
+  }
+  const modelForm = $("#model-form");
+  const modelSelect = $("#model-select");
+  const effortSelect = $("#effort-select");
+  const modelMessage = $("#model-message");
+  const reloadModels = $("#reload-models");
+  const saveModel = $('button[type="submit"]', modelForm);
+  const pantryTabs = new Map();
+  let pantryAgent;
+  let pantryVersion = 0;
+  let catalog = [];
+  let modelChoices = {};
+  let quotaData = {};
+  let quotaTimer;
+
+  for (const [id, { name }] of Object.entries(NGUOI)) {
+    const tab = node("button", "work-button", name);
+    tab.append(node("small", "", `${NGUOI[id].fullName} · ${NGUOI[id].role}`));
+    tab.type = "button";
+    tab.addEventListener("click", () => selectPantryAgent(id));
+    pantryTabs.set(id, tab);
+    $(".pantry-tabs").append(tab);
+  }
+
+  function option(value, label = value) {
+    const element = node("option", "", label);
+    element.value = value;
+    return element;
+  }
+
+  function resetCountdown(at) {
+    if (at == null) return "Chưa rõ giờ đặt lại";
+    const minutes = Math.ceil((at - Date.now()) / 60_000);
+    if (minutes <= 0) return "Đã đến giờ đặt lại";
+    const hours = Math.floor(minutes / 60);
+    return `Đặt lại sau ${hours ? hours + " giờ " : ""}${minutes % 60} phút`;
+  }
+
+  function renderQuota() {
+    const panel = $("#quota-panel");
+    const quota = quotaData[pantryAgent];
+    if (!quota || quota.message) {
+      panel.replaceChildren(node("p", "work-meta", quota?.message || "Đang tải quota…"));
+      return;
+    }
+    const windows = quota.windows ? quota.windows.map((value) => [value.label, value]) :
+      [["5 giờ", quota.primary], ["7 ngày", quota.secondary]];
+    panel.replaceChildren(...windows.map(([period, value]) => {
+      const section = node("div", "quota-window");
+      if (!value) {
+        section.append(node("p", "work-meta", `${period} · Chưa đọc được quota`));
+        return section;
+      }
+      const percentage = value.usedPercent;
+      const title = `${period} · Đã dùng ${percentage}%`;
+      const bar = node("progress", "");
+      bar.setAttribute("aria-label", title);
+      bar.max = 100;
+      bar.value = percentage;
+      bar.style.setProperty("--quota-color", quotaColor(percentage));
+      section.append(node("strong", "", title), bar, node("p", "work-meta", resetCountdown(value.resetAt)));
+      return section;
+    }));
+  }
+
+  async function refreshQuota() {
+    clearTimeout(quotaTimer);
+    try {
+      quotaData = await api("/api/quota");
+    } catch {
+      quotaData = {
+        ...Object.fromEntries(["codex", "agy2"].map((id) => [id, { message: "Chưa đọc được quota" }])),
+        claude: { message: "Xem bằng /usage trong Claude Code" },
+      };
+    }
+    if (pantry.hidden) return;
+    renderQuota();
+    clearTimeout(quotaTimer);
+    quotaTimer = setTimeout(refreshQuota, 60_000);
+  }
+
+  function showCurrentModel() {
+    const model = pantryAgent === "claude" ? desks.get("claude")?.data.model : modelChoices[pantryAgent]?.model;
+    setText($("#current-model"), pantryAgent === "claude" ?
+      (model ? `Mô hình đang dùng · ${model}. ` : "") + "Đổi bằng /model trong Claude Code" :
+      `Mô hình đang chọn · ${model || "Theo mặc định của CLI"}`);
+  }
+
+  function updateEfforts(preferred) {
+    const levels = catalog.find((model) => model.slug === modelSelect.value)?.efforts || [];
+    effortSelect.replaceChildren(option("", levels.length ? "Chọn mức suy nghĩ" : "Chưa có mức suy nghĩ"), ...levels.map((level) => option(level)));
+    effortSelect.value = levels.includes(preferred) ? preferred : levels.length === 1 ? levels[0] : "";
+    effortSelect.disabled = !levels.length;
+    saveModel.disabled = !effortSelect.value;
+  }
+
+  async function selectPantryAgent(id, reload = false) {
+    const version = ++pantryVersion;
+    pantryAgent = id;
+    for (const [key, tab] of pantryTabs) tab.setAttribute("aria-pressed", String(key === id));
+    renderQuota();
+    showCurrentModel();
+    modelForm.hidden = id === "claude";
+    if (modelForm.hidden) return;
+    catalog = [];
+    modelSelect.replaceChildren(option("", "Đang tải…"));
+    modelSelect.disabled = reloadModels.disabled = true;
+    updateEfforts();
+    setText(modelMessage, "");
+    try {
+      const [choices, result] = await Promise.all([
+        api("/api/mo-hinh"),
+        api(`/api/mo-hinh/danh-sach/${id}`, reload ? {} : undefined),
+      ]);
+      if (version !== pantryVersion || pantry.hidden) return;
+      modelChoices = choices;
+      catalog = result.models;
+      showCurrentModel();
+      modelSelect.replaceChildren(option("", "Chọn mô hình"), ...catalog.map((model) => option(model.slug, model.name)));
+      const saved = choices[id];
+      modelSelect.value = catalog.some((model) => model.slug === saved?.model) ? saved.model : "";
+      modelSelect.disabled = !catalog.length;
+      updateEfforts(saved?.effort);
+      setText(modelMessage, result.message);
+    } catch (error) {
+      if (version === pantryVersion && !pantry.hidden) setText(modelMessage, error.message);
+    } finally {
+      if (version === pantryVersion && !pantry.hidden) reloadModels.disabled = false;
+    }
+  }
+
+  document.querySelectorAll("[data-pantry]").forEach((button) => {
+    setText(button, NGUOI[button.dataset.pantry].name);
+    button.addEventListener("click", () => {
+      selectWorkTab("pantry-tab", button.dataset.pantry);
+      $("#pantry-heading").focus();
+    });
+  });
+  modelSelect.addEventListener("change", () => updateEfforts());
+  effortSelect.addEventListener("change", () => { saveModel.disabled = !effortSelect.value; });
+  reloadModels.addEventListener("click", () => selectPantryAgent(pantryAgent, true));
+  modelForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (saveModel.disabled) return;
+    const version = pantryVersion;
+    const id = pantryAgent;
+    saveModel.disabled = reloadModels.disabled = modelSelect.disabled = effortSelect.disabled = true;
+    try {
+      const choices = await api("/api/mo-hinh", { [id]: { model: modelSelect.value, effort: effortSelect.value } });
+      const desk = desks.get(id);
+      if (desk) showDeskModel(desk, choices[id].model);
+      if (version !== pantryVersion || pantry.hidden) return;
+      modelChoices = choices;
+      showCurrentModel();
+      setText(modelMessage, "Đã lưu mô hình.");
+    } catch (error) {
+      if (version === pantryVersion && !pantry.hidden) setText(modelMessage, error.message);
+    } finally {
+      if (version === pantryVersion && !pantry.hidden) {
+        saveModel.disabled = reloadModels.disabled = modelSelect.disabled = effortSelect.disabled = false;
+      }
+    }
+  });
+
+  const reader = $("#report-dialog");
+  const reportInputs = ["#report-search", "#report-ai", "#report-type"].map((selector) => $(selector));
+  const [reportSearch, reportAi, reportType] = reportInputs;
+  const reportList = $("#reports");
+  const reportQueue = new Map();
+  let reports = [];
+  let reportSnapshot = "";
+  let reportPollAt = 0;
+  let readerVersion = 0;
+  let shelving = false;
+  const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
+  const recentReport = (report) => report.at <= Date.now() && Date.now() - report.at <= 600_000;
+  const searchable = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+
+  for (const [id, { name }] of Object.entries(NGUOI)) reportAi.append(option(id, name));
+  reportAi.append(option("agy", "Su (lưu trữ)"));
+  for (const type of ["Bàn giao", "Báo cáo", "Kiểm thử", "Tìm tài liệu", "Nghiên cứu", "Yêu cầu"]) reportType.append(option(type));
+  for (const input of reportInputs) input.addEventListener("input", showReports);
+  document.querySelectorAll(".library-link").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      selectWorkTab("reports-tab");
+      $("#library-heading").focus();
+    });
+  });
+
+  const pinned = (report) => report.loai === "Bàn giao" && Boolean(desks.get(report.ai)?.data.offShift);
+
+  function showReports() {
+    const query = searchable(reportSearch.value.trim());
+    const matches = reports.filter((report) =>
+      (!reportAi.value || reportAi.value === report.ai) &&
+      (!reportType.value || reportType.value === report.loai) &&
+      searchable([report.ten, report.viec, report.loai, identity(report.ai)?.name].join(" ")).includes(query))
+      .sort((a, b) => Number(pinned(b)) - Number(pinned(a)));
+    const focused = document.activeElement?.dataset.reportId;
+    const rows = matches.map((report) => {
+      const row = node("li", "");
+      const button = node("button", "work-button report-row", report.ten);
+      button.type = "button";
+      button.dataset.reportId = report.id;
+      button.setAttribute("aria-haspopup", "dialog");
+      button.addEventListener("click", () => openReport(report));
+      button.toggleAttribute("data-pinned", pinned(report));
+      if (pinned(report)) button.append(node("span", "report-new", "Đã ghim"));
+      else if (recentReport(report)) button.append(node("span", "report-new", "mới"));
+      const size = report.bytes < 1024 ? report.bytes + " B" :
+        (report.bytes / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " KB";
+      button.append(node("small", "", [identity(report.ai)?.name, report.loai, dateFormat.format(report.at), size].join(" · ")));
+      row.append(button);
+      return row;
+    });
+    reportList.replaceChildren(...rows);
+    if (focused) ($("button[data-report-id='" + focused + "']", reportList) || reportSearch).focus();
+    setText($("#report-message"), matches.length ? "" : "Không có báo cáo phù hợp.");
+  }
+
+  async function refreshReports() {
+    if (Date.now() < reportPollAt) return;
+    reportPollAt = Date.now() + 12_000;
+    try {
+      const list = await api("/api/bao-cao");
+      const snapshot = JSON.stringify(list.map((report) => [report, recentReport(report)]));
+      if (snapshot === reportSnapshot) {
+        setText($("#report-message"), reportList.childElementCount ? "" : "Không có báo cáo phù hợp.");
+        return;
+      }
+      const seen = new Map(reports.map((report) => [report.id, report.at]));
+      for (const report of list.slice().reverse()) {
+        if (report.loai !== "Bàn giao" && recentReport(report) && report.at > (seen.get(report.id) || 0)) reportQueue.set(report.ai, report);
+      }
+      reports = list;
+      reportSnapshot = snapshot;
+      showReports();
+      beginShelving();
+    } catch {
+      setText($("#report-message"), "Không tải được báo cáo. Đang thử lại…");
+    }
+  }
+
+  function beginShelving() {
+    if (shelving) return;
+    for (const [id, report] of reportQueue) {
+      if (!recentReport(report)) {
+        reportQueue.delete(id);
+        continue;
+      }
+      const desk = desks.get(id);
+      if (!desk || desk.data.offShift || desk.shiftTransition || desk.busy || heldForHandoff(desk) || jobQueue.has(desk)) continue;
+      reportQueue.delete(id);
+      shelving = true;
+      if (desk.pair) endChat(desk.pair, desk);
+      desk.action = null;
+      desk.activity = "shelve";
+      walkTo(desk, "library-shelf", () => {
+        setPose(desk, "shelve", "Mình vừa cập nhật báo cáo.");
+        const book = $("#shelf-book");
+        book.removeAttribute("data-shelved");
+        book.getBoundingClientRect();
+        book.setAttribute("data-shelved", "");
+        later(desk, 2300, () => {
+          shelving = false;
+          home(desk);
+          beginHandoff();
+          beginShelving();
+        });
+      });
+      return;
+    }
+  }
+
+  function safeReportLink(target, report) {
+    if (/^https?:\/\//i.test(target)) {
+      const url = new URL(target);
+      return ["https:", "http:"].includes(url.protocol) ? { href: url.href } : null;
+    }
+    if (/^[/\\]|[:\\\u0000-\u0020]/.test(target)) return null;
+    const base = new URL(report.duongDan.split("/").map(encodeURIComponent).join("/"), "https://office.invalid/");
+    const url = new URL(target, base);
+    const relativePath = decodeURIComponent(url.pathname.slice(1));
+    const link = reports.find((entry) => entry.duongDan === relativePath);
+    return link ? { href: "/api/bao-cao/" + link.id, report: link } : null;
+  }
+
+  function markdownInline(parent, text, report) {
+    const tokens = /`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\[([^\]]+)\]\((<?[^()\s>]+>?)(?:\s+"[^"]*")?\)/g;
+    let end = 0;
+    for (const match of text.matchAll(tokens)) {
+      const [raw, code, bold, underscored, label, target] = match;
+      parent.append(document.createTextNode(text.slice(end, match.index)));
+      if (code !== undefined) parent.append(node("code", "", code));
+      else if (bold !== undefined || underscored !== undefined) parent.append(node("strong", "", bold ?? underscored));
+      else {
+        let link;
+        try { link = safeReportLink(target.replace(/^<|>$/g, ""), report); } catch { /* Link không hợp lệ. */ }
+        if (!link) parent.append(document.createTextNode(label));
+        else {
+          const anchor = node("a", "", label);
+          anchor.href = link.href;
+          if (link.report) anchor.addEventListener("click", (event) => { event.preventDefault(); void openReport(link.report); });
+          else {
+            anchor.target = "_blank";
+            anchor.rel = "noopener noreferrer";
+          }
+          parent.append(anchor);
+        }
+      }
+      end = match.index + raw.length;
+    }
+    parent.append(document.createTextNode(text.slice(end)));
+  }
+
+  function markdownCells(line) {
+    return line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
+  }
+
+  function renderMarkdown(text, report) {
+    const fragment = document.createDocumentFragment();
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
+    const fencePattern = /^\s*(`{3,}|~{3,})/;
+    const headingPattern = /^(#{1,6})[ \t]+(.+)$/;
+    const listPattern = /^\s*(?:(\d+)[.)]|[-+*])\s+(.+)$/;
+    const tableAt = (i) => lines[i]?.includes("|") && markdownCells(lines[i + 1] || "").every((cell) => /^:?-{3,}:?$/.test(cell));
+    const inline = (tag, content) => {
+      const element = node(tag, "");
+      markdownInline(element, content, report);
+      return element;
+    };
+    for (let i = 0; i < lines.length;) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      const fence = fencePattern.exec(line);
+      const heading = headingPattern.exec(line);
+      const listItem = listPattern.exec(line);
+      if (fence) {
+        i++;
+        const code = [];
+        const closing = new RegExp("^[ \\t]*" + fence[1][0] + "{" + fence[1].length + ",}[ \\t]*$");
+        while (i < lines.length && !closing.test(lines[i])) code.push(lines[i++]);
+        if (i < lines.length) i++;
+        const pre = node("pre", "");
+        pre.append(node("code", "", code.join("\n")));
+        fragment.append(pre);
+      } else if (heading) {
+        fragment.append(inline("h" + Math.min(6, heading[1].length + 1), heading[2]));
+        i++;
+      } else if (tableAt(i)) {
+        const wrap = node("div", "table-scroll");
+        const table = node("table", "");
+        const head = table.createTHead().insertRow();
+        const headers = markdownCells(line);
+        for (const value of headers) {
+          const cell = inline("th", value);
+          cell.scope = "col";
+          head.append(cell);
+        }
+        const body = table.createTBody();
+        i += 2;
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+          const row = body.insertRow();
+          const cells = markdownCells(lines[i++]);
+          headers.forEach((_, column) => row.append(inline("td", cells[column] || "")));
+        }
+        wrap.append(table);
+        fragment.append(wrap);
+      } else if (listItem) {
+        const list = node(listItem[1] ? "ol" : "ul", "");
+        if (listItem[1]) list.start = Number(listItem[1]);
+        let item = listItem;
+        while (item && Boolean(item[1]) === Boolean(listItem[1])) {
+          list.append(inline("li", item[2]));
+          item = listPattern.exec(lines[++i] || "");
+        }
+        fragment.append(list);
+      } else {
+        const paragraph = [line];
+        while (++i < lines.length && lines[i].trim() && !fencePattern.test(lines[i]) &&
+            !headingPattern.test(lines[i]) && !listPattern.test(lines[i]) && !tableAt(i)) paragraph.push(lines[i]);
+        fragment.append(inline("p", paragraph.join(" ")));
+      }
+    }
+    return fragment;
+  }
+
+  function openHandoff(desk) {
+    selectWorkTab("reports-tab");
+    reportSearch.value = "";
+    reportAi.value = desk.id;
+    reportType.value = "Bàn giao";
+    showReports();
+    void openReport({ ten: `Bàn giao của ${NGUOI[desk.id].name}`, ai: desk.id, loai: "Bàn giao" });
+  }
+
+  reader.addEventListener("close", () => {
+    readerVersion++;
+    setText($("#report-content"), "");
+  });
+  async function openReport(report) {
+    const version = ++readerVersion;
+    const message = $("#reader-message");
+    const content = $("#report-content");
+    setText($("#reader-heading"), report.ten);
+    setText(message, "Đang tải báo cáo…");
+    setText(content, "");
+    if (!reader.open) reader.showModal();
+    reader.scrollTop = 0;
+    try {
+      if (!report.id) {
+        reports = await api("/api/bao-cao");
+        if (version !== readerVersion || !reader.open) return;
+        showReports();
+        const match = reports.find((entry) => entry.ai === report.ai && entry.loai === report.loai);
+        if (!match) throw new Error("Chưa có tệp bàn giao.");
+        report = match;
+      }
+      const detail = await api("/api/bao-cao/" + report.id);
+      if (version !== readerVersion || !reader.open) return;
+      content.replaceChildren(renderMarkdown(detail.noiDung, detail));
+      setText(message, "");
+    } catch (error) {
+      if (version === readerVersion && reader.open) setText(message, error.message);
+    }
+  }
+
+  function updateClock() {
+    const now = new Date();
+    if (demoHour !== null) now.setHours(demoHour);
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+    const period = hour < 6 || hour >= 18 ? "night" : hour < 12 ? "morning" : "afternoon";
+    document.body.dataset.period = period;
+    setText($("#period"), period === "night" ? "Văn phòng · Ca đêm" : "Văn phòng · Ca ngày");
+    const time = [hour, minute].map((value) => String(value).padStart(2, "0")).join(":");
+    const clock = $("#clock");
+    clock.dateTime = time;
+    setText(clock, time);
+    $("#hour-hand").setAttribute("transform", `rotate(${hour * 30 + minute / 2})`);
+    $("#minute-hand").setAttribute("transform", `rotate(${minute * 6})`);
+  }
+
+  let activitySnapshot;
+  function showActivity(events) {
+    const snapshot = JSON.stringify(events);
+    if (snapshot === activitySnapshot) return;
+    activitySnapshot = snapshot;
+    $("#activity-empty").hidden = Boolean(events.length);
+    setText($("#activity-empty"), "Chưa có hoạt động.");
+    $("#activity-list").replaceChildren(...events.map(({ at, type, text }) => {
+      const item = node("li", "");
+      const time = node("time", "", dateFormat.format(at));
+      time.dateTime = new Date(at).toISOString();
+      item.append(time, node("span", "", `${type} · ${text}`));
+      return item;
+    }));
+  }
+
+  let pollTimer;
+  let polling = false;
+  let visibilityVersion = 0;
+  async function poll() {
+    if (document.hidden || polling) return;
+    polling = true;
+    const started = performance.now();
+    const version = visibilityVersion;
+    updateClock();
+    void refreshInbox();
+    void refreshReports();
+    try {
+      const response = await fetch("/api/state", { cache: "no-store" });
+      if (!response.ok) throw new Error("Không tải được trạng thái");
+      const state = await response.json();
+      if (document.hidden || visibilityVersion !== version) return;
+      if (!Array.isArray(state.desks)) throw new Error("Trạng thái không hợp lệ");
+      const shiftChanged = state.desks.some((data) => Boolean(desks.get(data.id)?.data.offShift) !== data.offShift);
+      for (const data of state.desks) updateDesk(data);
+      showActivity(state.activity ?? []);
+      if (shiftChanged) showReports();
+      if (!pantry.hidden && pantryAgent === "claude") showCurrentModel();
+      const members = [...desks.values()];
+      const busy = members.filter((desk) => desk.busy);
+      officeTask = state.task?.title || desks.get("claude")?.data.say || "Chưa có đầu việc mới.";
+      updateKanbanTask();
+      setText($("#busy-count span"), `${busy.length}/${members.length} AI đang bận`);
+      setText($("#changed"), state.changed ? `${state.changed} tệp chưa commit` : "");
+      setText($("#connection"), "");
+      beginHandoff();
+      beginShelving();
+    } catch {
+      if (!document.hidden && visibilityVersion === version) setText($("#connection"), "Mất kết nối. Đang thử lại…");
+    } finally {
+      polling = false;
+      if (!document.hidden) {
+        pollTimer = setTimeout(poll, visibilityVersion !== version ? 0 : Math.max(0, 3000 - (performance.now() - started)));
+      }
+    }
+  }
+
+  function syncVisibility() {
+    visibilityVersion++;
+    document.body.toggleAttribute("data-paused", document.hidden);
+    cancelAnimationFrame(frameId);
+    clearTimeout(pollTimer);
+    lastFrame = null;
+    if (!document.hidden) {
+      if (reducedMotion.matches) finishWalks();
+      frameId = requestAnimationFrame(frame);
+      poll();
+    }
+  }
+
+  function finishWalks() {
+    for (const desk of desks.values()) if (desk.walk) arrive(desk);
+  }
+
+  reducedMotion.addEventListener("change", () => {
+    if (!document.hidden && reducedMotion.matches) finishWalks();
+  });
+  document.addEventListener("visibilitychange", syncVisibility);
+  void loadProposals();
+  if (location.hash === "#library") selectWorkTab("reports-tab");
+  updateClock();
+  syncVisibility();
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Quản trị — Tôm Cá Khoẻ</title>
+  <link rel="icon" href="/assets/logo.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/admin.css">
+  <!-- Thuộc tính hidden phải thắng display:flex/grid viết trong thẻ, nếu không các khối bị ẩn vẫn hiện ra. -->
+  <style>[hidden]{display:none !important}
+    .imgs{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+    .imgs figure{margin:0;width:150px}
+    .imgs img{width:150px;height:100px;object-fit:cover;border-radius:10px;display:block;background:#eee}
+    .imgs input{width:100%;margin-top:4px;font-size:12px}
+    .imgs button{font-size:12px;margin-top:2px}
+    .authbox{display:grid;gap:10px;padding:18px;border:1px solid var(--line,#e5e2db);border-radius:16px;margin-top:12px}</style>
+</head>
+<body class="admin">
+  <div id="auth" class="auth" hidden>
+   <div class="authcard">
+    <div class="brand"><img src="/assets/logo.png" alt="" width="40" height="40"><span>Tôm Cá <b>Khoẻ</b></span></div>
+    <h1>Quản trị</h1>
+    <p class="muted small" style="margin:0">Dành cho kỹ thuật viên và nhân viên chăm sóc khách hàng.</p>
+    <form id="login" class="authbox">
+      <strong>Đăng nhập bằng số điện thoại</strong>
+      <input id="lphone" type="tel" inputmode="tel" autocomplete="username" required placeholder="Số điện thoại">
+      <input id="lpass" type="password" autocomplete="current-password" required placeholder="Mật khẩu">
+      <button class="btn">Đăng nhập</button>
+      <span class="small muted">Chưa có tài khoản? <a href="#" data-show="register">Đăng ký</a> rồi nhờ quản trị chính cấp quyền.</span>
+      <span class="small muted">Quên mật khẩu? <a href="#" data-show="forgot">Lấy lại bằng mã gửi tới điện thoại</a></span>
+      <span class="small muted" id="forgotlink" hidden>Quản trị chính quên mật khẩu? <a href="#" data-show="setup">Đặt lại bằng mật khẩu chung</a></span>
+    </form>
+    <form id="register" class="authbox" hidden>
+      <strong>Đăng ký tài khoản</strong>
+      <input id="rname" maxlength="100" autocomplete="name" required placeholder="Họ tên (hiện trong nhật ký)">
+      <input id="rphone" type="tel" inputmode="tel" autocomplete="username" required placeholder="Số điện thoại">
+      <input id="rpass" type="password" autocomplete="new-password" required minlength="6" placeholder="Mật khẩu (ít nhất 6 ký tự)">
+      <div style="display:flex;gap:8px"><input id="rotp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="Mã 6 số gửi tới điện thoại" style="flex:1;min-width:0"><button type="button" class="btn ghost" data-otp="register">Gửi mã</button></div>
+      <button class="btn">Đăng ký</button>
+      <span class="small muted"><a href="#" data-show="login">Quay lại đăng nhập</a></span>
+    </form>
+    <form id="forgot" class="authbox" hidden>
+      <strong>Lấy lại mật khẩu</strong>
+      <span class="small muted">Mã xác minh gửi tới số điện thoại của tài khoản. Đổi xong, mọi máy đang đăng nhập bị đăng xuất.</span>
+      <input id="fphone" type="tel" inputmode="tel" autocomplete="username" required placeholder="Số điện thoại">
+      <div style="display:flex;gap:8px"><input id="fotp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="Mã 6 số" style="flex:1;min-width:0"><button type="button" class="btn ghost" data-otp="reset">Gửi mã</button></div>
+      <input id="fpass" type="password" autocomplete="new-password" required minlength="8" placeholder="Mật khẩu mới (ít nhất 8 ký tự)">
+      <button class="btn">Đặt mật khẩu mới</button>
+      <span class="small muted"><a href="#" data-show="login">Quay lại đăng nhập</a></span>
+    </form>
+    <form id="setup" class="authbox" hidden>
+      <strong id="setuptitle">Thiết lập quản trị chính</strong>
+      <span class="small muted" id="setupnote">Lần đầu dùng: tạo tài khoản quản trị chính bằng số điện thoại của bạn. Cần nhập mật khẩu chung (ADMIN_PASSWORD) một lần để xác minh. Sau bước này mật khẩu chung không còn mở được trang quản trị, mỗi người dùng tài khoản riêng.</span>
+      <input id="sname" maxlength="100" autocomplete="name" placeholder="Họ tên">
+      <input id="sphone" type="tel" inputmode="tel" autocomplete="username" required placeholder="Số điện thoại">
+      <input id="spass" type="password" autocomplete="new-password" required minlength="8" placeholder="Mật khẩu mới cho tài khoản (ít nhất 8 ký tự)">
+      <input id="skey" type="password" autocomplete="off" required placeholder="Mật khẩu chung (ADMIN_PASSWORD)">
+      <button class="btn">Xác nhận</button>
+      <span class="small muted" id="setupback"><a href="#" data-show="login">Quay lại đăng nhập</a></span>
+    </form>
+  </div>
+   </div>
+  <div id="app" class="shell" hidden>
+   <aside class="side">
+    <div class="brand"><img src="/assets/logo.png" alt="" width="34" height="34"><span>Tôm Cá <b>Khoẻ</b></span></div>
+    <nav class="filters side-nav" aria-label="Mục quản trị">
+      <button class="nav-item active" type="button" data-tab="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Tổng quan</span></button>
+      <div class="nav-group">Chăm sóc khách hàng</div>
+      <button class="nav-item" type="button" data-tab="leads"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg><span>Ca &amp; chẩn đoán</span></button>
+      <button class="nav-item" type="button" data-tab="chats" id="chatstab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Tin nhắn</span><em class="badge" id="chatsbadge" hidden></em></button>
+      <button class="nav-item" type="button" data-tab="users"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg><span>Người dùng</span></button>
+      <button class="nav-item" type="button" data-tab="orders"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>Đơn hàng</span></button>
+      <div class="nav-group">AI</div>
+      <button class="nav-item" type="button" data-tab="ai-chats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>Trò chuyện AI</span></button>
+      <button class="nav-item" type="button" data-tab="ai-reports"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Báo cáo AI</span></button>
+      <button class="nav-item" type="button" data-tab="dataset"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></svg><span>Kho dữ liệu AI</span></button>
+      <button class="nav-item" type="button" data-tab="knowledge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span>Kiến thức kỹ thuật viên</span></button>
+      <div class="nav-group">Nội dung app</div>
+      <button class="nav-item" type="button" data-tab="library"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Thư viện bệnh &amp; ảnh</span></button>
+      <button class="nav-item" type="button" data-tab="outside-catalog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M10 7v6M7 10h6"/></svg><span>Bệnh AI gợi ý ngoài thư viện</span></button>
+      <button class="nav-item" type="button" data-tab="nutrition"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="9" cy="8" rx="4" ry="3"/><ellipse cx="16" cy="9" rx="4" ry="3"/><ellipse cx="7" cy="15" rx="4" ry="3"/><ellipse cx="16" cy="16" rx="4" ry="3"/></svg><span>Dinh dưỡng</span></button>
+      <button class="nav-item" type="button" data-tab="staff" id="stafftab" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Quản trị viên</span></button>
+    </nav>
+   </aside>
+   <main class="content">
+    <header class="topbar">
+      <div class="titles"><h1 id="pagetitle">Tổng quan</h1><p id="pagesub" class="muted small"></p></div>
+      <div class="me"><span class="avatar" id="whoavatar" aria-hidden="true"></span><span class="small"><b id="who"></b><br><span class="muted" id="whorole"></span></span>
+        <button class="chip" type="button" id="accbtn">Tài khoản</button>
+        <button class="chip" type="button" id="logout">Đăng xuất</button></div>
+    </header>
+    <div id="staff" hidden></div>
+    <div id="dsbar" hidden style="margin:12px 0;display:flex;gap:12px;align-items:center">
+      <button class="btn" id="dszip" type="button">Tải cả bộ (ảnh + nhãn, .zip)</button>
+      <button class="btn ghost" id="dscsv" type="button">Chỉ danh sách nhãn (CSV)</button>
+      <span class="small muted">Ảnh đã xét nghiệm xác nhận, người nuôi đồng ý cho dùng. Mỗi ảnh một dòng, xếp theo thư mục nhãn. Không có số điện thoại, tên khách.</span>
+    </div>
+    <details id="pwreset" hidden style="margin:0 0 12px;padding:10px 12px;border:1px solid #e5e2db;border-radius:12px">
+      <summary class="small"><b>Người nuôi quên mật khẩu</b></summary>
+      <form id="pwform" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <input id="pwphone" type="tel" inputmode="tel" required placeholder="Số điện thoại tài khoản" style="max-width:220px">
+        <input id="pwtemp" type="password" required minlength="6" autocomplete="new-password" placeholder="Mật khẩu tạm (ít nhất 6 ký tự)" style="max-width:240px">
+        <button class="btn">Đặt mật khẩu tạm</button>
+      </form>
+      <p class="small muted" style="margin:8px 0 0">Gọi lại đúng số điện thoại đó để xác minh là chủ tài khoản, rồi mới đặt và đọc mật khẩu tạm cho họ. Người nuôi đăng nhập bằng mật khẩu tạm và phải đổi mật khẩu mới ngay. Nhật ký ghi tên người đặt.</p>
+    </details>
+    <div id="aiacc" class="small" hidden style="margin:0 0 12px;padding:10px 12px;border:1px solid #e5e2db;border-radius:12px;overflow-x:auto"></div>
+    <button class="chip" id="back-outside-catalog" type="button" hidden style="margin-bottom:12px">Quay lại danh sách gợi ý</button>
+    <div id="aiusage" class="small" hidden style="margin:0 0 12px;padding:10px 12px;border:1px solid #e5e2db;border-radius:12px"></div>
+    <form id="kform" hidden style="margin:16px 0;padding:16px;border:1px solid var(--line,#e5e2db);border-radius:16px;display:grid;gap:10px;max-width:760px">
+      <strong>Thêm kinh nghiệm điều trị mới</strong>
+      <span class="small muted">Lưu xong ở trạng thái <b>Nháp</b>: AI và người nuôi chưa thấy. Chỉ khi chuyển sang <b>Đã xuất bản</b> thì AI mới dùng và app mới hiển thị.</span>
+      <select id="kdisease" required></select>
+      <input id="ktitle" required minlength="3" maxlength="120" placeholder="Tiêu đề, ví dụ: Cách xử lý mới khi tôm bỏ ăn sau mưa">
+      <textarea id="kcontent" required minlength="10" maxlength="2000" rows="5" placeholder="Nội dung: các bước, liều lượng, thời gian, lưu ý. Viết đúng như muốn hiển thị cho người nuôi."></textarea>
+      <button class="btn" style="justify-self:start">Lưu nháp</button>
+    </form>
+    <div class="table-wrap" id="tablewrap"><table class="param-table" id="table"></table></div>
+    <button class="btn" type="button" id="more" hidden style="margin:12px 0">Tải thêm</button>
+    <div id="lib" hidden></div>
+    <div id="nutri" hidden></div>
+    <div id="chats" hidden></div>
+    <div id="users" hidden></div>
+    <div id="aichats" hidden></div>
+    <div id="overview" hidden></div>
+   </main>
+  </div>
+  <dialog id="chat-experience-dialog" aria-labelledby="chat-experience-title" style="border:0;border-radius:16px;padding:20px;max-width:720px;width:94vw">
+    <form id="chat-experience-form" style="display:grid;gap:10px">
+      <h2 id="chat-experience-title">Kinh nghiệm hỏi đáp</h2>
+      <label class="small">Câu hỏi mẫu<textarea name="question" rows="3" maxlength="1000" required></textarea></label>
+      <label class="small">Câu trả lời chuẩn<textarea name="answer" rows="5" maxlength="2000" required></textarea></label>
+      <label class="small">Loài nuôi<select name="species" required></select></label>
+      <label class="small">Thẻ bệnh (cách nhau bằng dấu phẩy)<input name="tags" maxlength="650"></label>
+      <p class="small muted">Bỏ tên, số điện thoại và các chi tiết nhận dạng khỏi câu hỏi và câu trả lời trước khi duyệt.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button class="btn" type="button" id="chat-experience-cancel">Huỷ</button>
+        <button class="btn" type="submit" value="draft">Lưu nháp</button>
+        <button class="btn" type="submit" value="approved">Duyệt và lưu</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="gddlg" style="border:0;border-radius:16px;padding:20px;max-width:720px;width:94vw">
+    <form id="gdform" style="display:grid;gap:10px">
+      <strong id="gdtitle">Bài cẩm nang</strong>
+      <label class="small">Tiêu đề *<input id="gdname" maxlength="120" required></label>
+      <div class="small"><b>Dành cho loài</b> <span class="muted">(không chọn = mọi loài)</span><div id="gdspecies" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px"></div></div>
+      <label class="small">Tóm tắt<textarea id="gdsummary" rows="2" maxlength="1000"></textarea></label>
+      <label class="small">Nội dung * (mỗi dòng một ý)<textarea id="gdpoints" rows="8"></textarea></label>
+      <div class="small"><b>Ảnh minh hoạ</b><div id="gdimages" class="imgs"></div><input type="file" id="gdfile" accept="image/*" multiple></div>
+      <label class="small"><input type="checkbox" id="gdhidden"> Ẩn bài này khỏi app và khỏi AI</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" type="button" id="gdcancel" style="background:transparent;color:inherit">Huỷ</button>
+        <button class="btn" type="submit">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="dzdlg" style="border:0;border-radius:16px;padding:20px;max-width:760px;width:94vw">
+    <form id="dzform" method="dialog" style="display:grid;gap:10px">
+      <strong id="dztitle">Sửa bệnh</strong>
+      <label class="small">Tên bệnh *<input id="dzname" maxlength="120" required></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <label class="small">Tác nhân<input id="dzagent" maxlength="200"></label>
+        <label class="small">Nhóm (Virus, Vi khuẩn…)<input id="dzgroup" maxlength="60"></label>
+        <label class="small">Mức độ *<select id="dzsev"></select></label>
+      </div>
+      <div class="small"><b>Đối tượng nuôi *</b><div id="dzspecies" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px"></div></div>
+      <label class="small">Tóm tắt<textarea id="dzsummary" rows="2" maxlength="1500"></textarea></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="small">Dấu hiệu nhận biết * (mỗi dòng một ý)<textarea id="dzsymptoms" rows="4"></textarea></label>
+        <label class="small">Nguyên nhân (mỗi dòng một ý)<textarea id="dzcauses" rows="4"></textarea></label>
+        <label class="small">Phác đồ điều trị (mỗi dòng một bước)<textarea id="dzprotocol" rows="4"></textarea></label>
+        <label class="small">Phòng bệnh (mỗi dòng một ý)<textarea id="dzprevention" rows="4"></textarea></label>
+      </div>
+      <div class="small"><b>Ảnh minh hoạ</b> <span class="muted">(ảnh tự thu nhỏ trước khi tải lên)</span><div id="dzimages" class="imgs"></div>
+        <input type="file" id="dzfile" accept="image/*" multiple></div>
+      <label class="small"><input type="checkbox" id="dzhidden"> Ẩn bệnh này khỏi app và khỏi AI</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" type="button" id="dzcancel" style="background:transparent;color:inherit">Huỷ</button>
+        <button class="btn" type="submit">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="accdlg" style="border:0;border-radius:16px;padding:20px;max-width:440px;width:92vw">
+    <div style="display:grid;gap:14px">
+      <strong>Tài khoản của tôi</strong>
+      <div id="accmust" class="small" hidden style="background:#fdf1dc;border-radius:10px;padding:10px">Bạn đang dùng <b>mật khẩu tạm</b> do quản trị chính đặt. Hãy đổi mật khẩu mới để tiếp tục.</div>
+      <form id="nameform" style="display:grid;gap:8px">
+        <label class="small">Họ tên (hiện trong nhật ký từ nay về sau)<input id="accname" maxlength="100" required minlength="2" autocomplete="name"></label>
+        <span class="small muted">Số điện thoại: <b id="accphone"></b> (muốn đổi số, nhờ quản trị chính)</span>
+        <button class="btn" style="justify-self:start">Lưu họ tên</button>
+      </form>
+      <form id="passform" style="display:grid;gap:8px;border-top:1px solid #e5e2db;padding-top:14px">
+        <b class="small">Đổi mật khẩu</b>
+        <input type="text" autocomplete="username" id="accuser" hidden>
+        <input id="pcur" type="password" required autocomplete="current-password" placeholder="Mật khẩu hiện tại (hoặc mật khẩu tạm)">
+        <input id="pnew" type="password" required minlength="8" autocomplete="new-password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)">
+        <input id="pnew2" type="password" required minlength="8" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới">
+        <span class="small muted">Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ bị đăng xuất.</span>
+        <button class="btn" style="justify-self:start">Đổi mật khẩu</button>
+      </form>
+      <div style="display:flex;justify-content:flex-end"><button class="btn" type="button" id="accclose" style="background:transparent;color:inherit">Đóng</button></div>
+    </div>
+  </dialog>
+  <dialog id="resetdlg" style="border:0;border-radius:16px;padding:20px;max-width:440px;width:92vw">
+    <form id="resetform" style="display:grid;gap:10px">
+      <strong>Đặt lại mật khẩu cho <span id="resetwho"></span></strong>
+      <span class="small muted">Đặt một mật khẩu tạm rồi báo trực tiếp cho người đó (gọi điện / gặp mặt). Lần đăng nhập tới họ phải tự đổi mật khẩu mới. Các phiên đang mở của họ bị đăng xuất.</span>
+      <input id="resetpass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mật khẩu tạm (ít nhất 8 ký tự)">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" type="button" id="resetcancel" style="background:transparent;color:inherit">Huỷ</button>
+        <button class="btn">Đặt lại</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="imgdlg" style="border:0;border-radius:16px;padding:8px;max-width:96vw;max-height:94vh;cursor:zoom-out" title="Bấm để đóng">
+    <img id="imgview" alt="Ảnh khách gửi" style="display:block;max-width:92vw;max-height:88vh;object-fit:contain">
+  </dialog>
+  <dialog id="labdlg" style="border:0;border-radius:16px;padding:20px;max-width:520px;width:92vw">
+    <form id="labform" method="dialog" style="display:grid;gap:10px">
+      <strong>Kết quả xét nghiệm · ca <span id="labcase"></span></strong>
+      <select id="lablabel" required></select>
+      <input id="labtext" maxlength="200" placeholder="Ghi rõ nguyên nhân (bắt buộc với Môi trường / Khác)">
+      <input id="labmethod" maxlength="100" placeholder="Phương pháp: PCR, soi tươi, nuôi cấy…">
+      <textarea id="labnote" rows="3" maxlength="1000" placeholder="Ghi chú cho người nuôi (người nuôi sẽ thấy)"></textarea>
+      <label class="small"><input type="checkbox" id="labds" checked> Đưa ảnh vào kho dữ liệu AI với nhãn này</label>
+      <span class="small muted" id="labnoconsent" hidden>Người nuôi chưa đồng ý cho dùng ảnh để cải thiện AI: chỉ lưu kết quả, ảnh không vào kho.</span>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" type="button" id="labcancel" style="background:transparent;color:inherit">Huỷ</button>
+        <button class="btn" type="submit" id="labsave">Lưu kết quả</button>
+      </div>
+    </form>
+  </dialog>
+<script src="/assets/app.js"></script>
+<script src="/assets/admin.js"></script>
+</body>
+</html>

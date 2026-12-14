@@ -1,0 +1,36 @@
+node_modules/
+.env
+data/*.json
+data/uploads/
+
+.vercel
+.env*
+
+# File build / t�i li?u g?i kh�ch (kh�ng dua l�n git)
+*.apk
+*.exe
+*.zip
+*.docx
+app/dist/
+.claude/settings.local.json
+.DS_Store
+data/mongo/
+!.env.example
+deploy/backups/
+deploy/rclone/
+
+# Khoá ký app Android (không đưa lên git)
+app/android/key.properties
+*.jks
+*.keystore
+app/build/symbols/
+
+# Báo cáo trung gian giữa Claude, Codex, Antigravity
+.phoi-hop/
+
+# Ảnh ứng viên tải về để chọn ảnh trang chủ
+/app/tool/phuong_an/photos/tai-ve/
+/app/tool/phuong_an/photos/khach-gui/
+
+# Dữ liệu chạy nội bộ trên máy này
+data/noi-bo/
